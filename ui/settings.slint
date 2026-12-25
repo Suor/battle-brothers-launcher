@@ -212,15 +212,20 @@ export component SettingsView inherits Rectangle {
                 alignment: start;
                 height: 32px;
                 spacing: 24px;
-                kept-path := TextInput {
-                    text: root.kept;
-                    read-only: true;
-                    single-line: true;
-                    color: Skin.dim;
-                    selection-background-color: #7a5520;
-                    selection-foreground-color: #ffffff;
-                    vertical-alignment: center;
+                Rectangle {
+                    clip: true;
+                    min-width: 60px;
                     preferred-width: path-size.preferred-width;
+                    kept-path := TextInput {
+                        width: 100%;
+                        text: root.kept;
+                        read-only: true;
+                        single-line: true;
+                        color: Skin.dim;
+                        selection-background-color: #7a5520;
+                        selection-foreground-color: #ffffff;
+                        vertical-alignment: center;
+                    }
                     path-size := Text {
                         visible: false;
                         text: root.kept;

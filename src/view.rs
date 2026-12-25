@@ -4,7 +4,7 @@ use crate::{
     Part, Renewal, ShotRow, State, Tab, Update,
     catalog::{Block as Text, Mod, Release, dlc_name, spec_text},
     dates, game,
-    jobs::{Task, doubts},
+    jobs::{Deed, Running, Task, doubts},
     plan::{Held, Plan, Problem, Removed, State as Has},
     skin,
     suspects::{Suspect, suspects},
@@ -308,8 +308,8 @@ impl State {
         });
         let engine = self.engine.as_ref().filter(|_| self.settings.dev);
         let engine = engine.map(|e| format!("{} {}", self.say("движок", "engine"), e.version));
-        let game: Vec<_> =
-            [game, about.shop.map(String::from), translation, engine].into_iter().flatten().collect();
+        let shop = about.shop.map(String::from);
+        let game: Vec<_> = [game, shop, translation, engine].into_iter().flatten().collect();
         let mut lines = vec![];
         if !game.is_empty() {
             lines.push(game.join(", "));
@@ -673,13 +673,17 @@ impl State {
         if !ids.is_empty() && !is_english {
             let ids: Vec<_> = ids.iter().map(String::as_str).collect();
             let title = match (self.catalog.russian, ru, ids.len()) {
-                (true, _, 1) => format!("{} на английском, а есть русская сборка", subject(&ids)),
+                (true, _, 1) => format!("{} на английском", subject(&ids)),
                 (true, ..) => format!("{} на английском, а есть русские сборки", subject(&ids)),
                 (false, true, _) => format!("{} на русском, а игра на английском", subject(&ids)),
                 (false, false, 1) => format!("{} is in Russian", subject(&ids)),
                 (false, false, _) => format!("{} are in Russian", subject(&ids)),
             };
-            let text = if ids.len() > 1 { list(&ids) } else { String::new() };
+            let text = match ids.len() {
+                1 if self.catalog.russian => "Есть русская сборка".into(),
+                1 => String::new(),
+                _ => list(&ids),
+            };
             let button = self.other_way();
             notices.push(notice("english", &title, text, "switch all", button));
         }
@@ -728,6 +732,22 @@ impl State {
             let (other_id, other) = (other_id.into(), other.into());
             let n = notice("warning", &text, String::new(), &id, &button);
             notices.push(Notice { other_id, other, ..n });
+        }
+        if let Some(Running { task, comes: true, .. }) = &self.running {
+            let outdated = self.installed.outdated(&self.catalog);
+            // An update tells of itself.
+            if !task.ids.iter().any(|id| outdated.contains(&id.as_str())) {
+                let asked = |id: &str| match task.deed {
+                    Deed::Russian | Deed::English => id == "switch all",
+                    Deed::PutPart => id == format!("part {}", task.ids[0]),
+                    _ => task.ids.iter().any(|i| i == id),
+                };
+                notices.retain(|n| !asked(&n.id));
+                let title = format!("{}: {}", self.say("Скачивается", "Downloading"), task.name(self));
+                let (id, button) = (format!("cancel {}", task.ids[0]), self.say("Отменить", "Cancel"));
+                let n = notice("updated", &title, String::new(), &id, button);
+                notices.insert(0, Notice { coming: true, ..n });
+            }
         }
         ui.set_notices(model(notices));
         ui.set_summary(model(self.summary().iter().map(|line| line.as_str().into())));
@@ -1133,8 +1153,9 @@ impl State {
             });
         }
         let now = self.installed.version(&r.id);
-        // The language tells how it differs from the one there.
-        if let Some(now) = now.filter(|now| !is_other || *now != r.version) {
+        // The language, told of here or at the one there, is how they differ.
+        let differs = has_russian && r.in_russian != self.installed.is_in_russian(&r.id);
+        if let Some(now) = now.filter(|now| !differs || *now != r.version) {
             notes.push(match (now == r.version, self.settings.ru) {
                 (true, true) => "заменён другой сборкой".into(),
                 (true, false) => "replaced by another build".into(),
@@ -1309,7 +1330,8 @@ impl State {
         ui.set_order(self.order.into());
         let vanilla = [("", self.say("Ванила", "Vanilla"))];
         let bases = vanilla.into_iter().chain(LARGE.iter().copied());
-        ui.set_bases(model(bases.map(|(id, name)| Tab { id: id.into(), name: name.into(), count: 0 })));
+        let tab = |(id, name): (&str, &str)| Tab { id: id.into(), name: name.into(), count: 0 };
+        ui.set_bases(model(bases.map(tab)));
         ui.set_base(base.into());
     }
 

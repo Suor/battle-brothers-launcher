@@ -54,8 +54,8 @@ component NoticeView inherits Framed {
                     color: Skin.text;
                     wrap: word-wrap;
                 }
-                if root.notice.going: Text {
-                    text: Jobs.renewal-text;
+                if root.notice.going || root.notice.coming: Text {
+                    text: root.notice.going ? Jobs.renewal-text : Jobs.text;
                     font-size: 17px;
                     color: Skin.text;
                 }
@@ -75,10 +75,10 @@ component NoticeView inherits Framed {
                     }
                 }
             }
-            if root.notice.going: VerticalLayout {
+            if root.notice.going || root.notice.coming: VerticalLayout {
                 alignment: center;
                 width: 250px;
-                Bar { part: Jobs.renewal-progress; }
+                Bar { part: root.notice.going ? Jobs.renewal-progress : Jobs.progress; }
             }
             if !root.stacked && root.notice.other != "": VerticalLayout {
                 alignment: center;

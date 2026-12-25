@@ -1,5 +1,5 @@
-"""The banner and the pictures of Nexus mod pages, which its API doesn't give and which answer 403 to
-anything but a browser: read in a background tab of the one listening on localhost:9222."""
+"""The banner and the pictures of Nexus mod pages, which its API doesn't give and which answer 403
+to anything but a browser: read in a background tab of the one listening on localhost:9222."""
 import asyncio, json, urllib.request
 import websockets
 

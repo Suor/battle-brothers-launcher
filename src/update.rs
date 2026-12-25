@@ -54,7 +54,8 @@ fn bring(
     exe: &Path,
     told: &dyn Fn(u64, u64),
 ) -> Result<bool, Failure> {
-    let Some(Build { file: build, packed, .. }) = source.build(env::consts::OS)? else { return Ok(false) };
+    let Some(build) = source.build(env::consts::OS)? else { return Ok(false) };
+    let Build { file: build, packed, .. } = build;
     if sha_of(running)? == build.sha256 {
         return Ok(false);
     }

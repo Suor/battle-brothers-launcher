@@ -50,6 +50,8 @@ pub struct Task {
 
 pub struct Running {
     pub task: Task,
+    /// Whether there is something to download.
+    pub comes: bool,
     stop: Arc<AtomicBool>,
 }
 
@@ -212,7 +214,7 @@ impl App {
         {
             let mut s = self.state.borrow_mut();
             if s.running.is_none() && s.doubted.is_none() && let Some(task) = s.queue.pop_front() {
-                s.running = Some(Running { task, stop: Arc::default() });
+                s.running = Some(Running { task, comes: false, stop: Arc::default() });
             } else {
                 drop(s);
                 return self.show();
@@ -265,6 +267,10 @@ impl App {
         };
         if total > 0 {
             self.show_progress(0, total);
+            if let Some(running) = &mut self.state.borrow_mut().running {
+                running.comes = true;
+            }
+            self.show();
         }
         let (home, swapping) = (self.home.clone(), self.swapping.clone());
         thread::spawn(move || {

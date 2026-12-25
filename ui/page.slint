@@ -262,7 +262,8 @@ export component PageView inherits Rectangle {
                                 huge: root.wide;
                             }
                         }
-                        if !root.beside && !root.paneled && root.page.held.text != "": LanguageView {
+                        if !root.beside && !root.paneled
+                            && root.page.held.text != "": LanguageView {
                             text: root.page.held.text;
                         }
                     }

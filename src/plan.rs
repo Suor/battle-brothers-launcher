@@ -283,7 +283,7 @@ impl Installed {
         self.newest(id, &[]).is_some_and(|k| is_older(k, r))
     }
 
-    fn is_in_russian(&self, id: &str) -> bool {
+    pub fn is_in_russian(&self, id: &str) -> bool {
         self.mods.get(id).into_iter().flatten().any(|(_, k)| k.3)
     }
 
