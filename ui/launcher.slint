@@ -199,7 +199,7 @@ export component Launcher inherits Window {
         }
         nav := Nav {
             x: 0;
-            width: 250px;
+            width: 230px;
             section: root.section;
             updates: root.updates.length;
             mods: root.installed;
@@ -217,7 +217,7 @@ export component Launcher inherits Window {
             width: root.width - nav.width;
             if root.section != "home" && !root.page-open: Rectangle {
                 y: 0;
-                height: 84px;
+                height: root.section == "catalog" ? catalog.head : 84px;
                 background: Skin.shade;
                 Shadow { y: parent.height; }
             }

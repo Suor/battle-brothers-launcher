@@ -177,42 +177,47 @@ export component CatalogView inherits Rectangle {
     property <float> art-width: round((root.cell - 10px) / 1phx);
     changed art-width => { Pics.prepare(root.art-width, round(root.banner / 1phx)); }
 
-    HorizontalLayout {
-        x: 32px;
+    // The tabs leave no place for the search beside them.
+    property <bool> tall: root.width < 1200px;
+    out property <length> head: root.tall ? 124px : 84px;
+    search := Field {
+        x: root.width - 32px - self.width;
         y: 20px;
-        width: root.width - 64px;
-        height: 44px;
+        width: root.tall ? root.width - 64px : min(420px, root.width - 64px - tabs.preferred-width);
+        hint: Tr.s("Найти", "Search") + " (Ctrl+F)";
+        edited => { root.edited(); }
+        left => { root.left(); }
+    }
+    tabs := HorizontalLayout {
+        x: 32px;
+        y: root.tall ? 72px : 20px;
+        height: root.tall ? 40px : 44px;
+        alignment: start;
+        padding-right: 24px;
         spacing: root.narrow ? 12px : 24px;
         for t in root.tabs: HorizontalLayout {
-            spacing: 6px;
+            spacing: root.narrow ? 4px : 6px;
             Link {
                 text: t.name;
                 quiet: true;
                 font-family: Skin.title-font;
-                font-size: root.narrow ? 14px : 17px;
+                font-size: root.narrow ? 13px : 17px;
                 selected: t.id == root.tab;
                 clicked => { root.pick(t.id); }
             }
-            if !root.narrow: Text {
+            Text {
                 text: t.count;
                 color: Skin.dim;
-                font-size: 15px;
+                font-size: root.narrow ? 13px : 15px;
                 vertical-alignment: center;
             }
-        }
-        Rectangle { horizontal-stretch: 1; }
-        search := Field {
-            width: root.narrow ? 100px : min(root.width * 0.26, 420px);
-            hint: Tr.s("Найти", "Search") + (root.narrow ? "" : " (Ctrl+F)");
-            edited => { root.edited(); }
-            left => { root.left(); }
         }
     }
     scroll := Scroll {
         x: 32px;
-        y: 84px;
+        y: root.head;
         width: root.width - 46px;
-        height: root.height - 84px;
+        height: root.height - root.head;
         content: rows.preferred-height;
         rows := VerticalLayout {
             y: 0;

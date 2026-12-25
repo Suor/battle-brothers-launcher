@@ -66,10 +66,11 @@ export component SettingsView inherits Rectangle {
     scroll := Scroll {
         width: root.width;
         height: root.height;
-        content: body.preferred-height + 28px;
+        content: body.preferred-height + 54px;
         body := VerticalLayout {
             x: 32px;
-            y: 14px;
+            // With the space above letters, as far as from the left.
+            y: 27px;
             width: min(root.width - 64px, 900px);
             height: self.preferred-height;
             alignment: start;
@@ -78,7 +79,7 @@ export component SettingsView inherits Rectangle {
                 text: Tr.s("Оформление", "Look");
                 color: Skin.text;
             }
-            HorizontalLayout {
+            FlexboxLayout {
                 alignment: start;
                 spacing: 14px;
                 for l in root.looks: LookView {
@@ -91,7 +92,7 @@ export component SettingsView inherits Rectangle {
                 text: Tr.s("Кнопки", "Buttons");
                 color: Skin.text;
             }
-            HorizontalLayout {
+            FlexboxLayout {
                 alignment: start;
                 spacing: 14px;
                 for b in root.kinds: VerticalLayout {

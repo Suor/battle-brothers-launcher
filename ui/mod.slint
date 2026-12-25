@@ -54,11 +54,15 @@ component InstalledView inherits Rectangle {
                 stroke-width: 1px;
             }
         }
-        Text {
-            text: root.version;
-            color: Over.bright;
-            font-size: root.size;
-            vertical-alignment: center;
+        VerticalLayout {
+            // In line with the words of buttons.
+            padding-bottom: root.size * 0.1;
+            Text {
+                text: root.version;
+                color: Over.bright;
+                font-size: root.size;
+                vertical-alignment: center;
+            }
         }
     }
 }
