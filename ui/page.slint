@@ -111,6 +111,61 @@ component PageButtons inherits HorizontalLayout {
     }
 }
 
+// The buttons and all about the mod, one under another.
+component PanelView inherits Framed {
+    in property <Page> page;
+    property <bool> busy: root.page.act == Act.busy || root.page.act == Act.waits;
+    height: about.preferred-height;
+    about := VerticalLayout {
+        padding: 20px;
+        spacing: 14px;
+        alignment: start;
+        HorizontalLayout {
+            alignment: start;
+            ActView {
+                index: root.page.index;
+                act: root.page.act;
+                version: root.page.version;
+                large: true;
+            }
+        }
+        if root.page.held.id != "" && !root.busy: Button {
+            large: true;
+            width: root.width - 40px;
+            text: root.page.held.button;
+            clicked => { Jobs.switch(root.page.held.id); }
+        }
+        if root.page.held.text != "": Text {
+            text: root.page.held.text;
+            font-size: 17px;
+            color: Skin.warn;
+            wrap: word-wrap;
+        }
+        if root.page.act == Act.there || root.page.act == Act.update
+            || root.page.act == Act.repair: Button {
+            large: true;
+            width: root.width - 40px;
+            text: Tr.s("Удалить", "Remove");
+            clicked => { Jobs.remove(root.page.index); }
+        }
+        for m in root.page.marks: HorizontalLayout {
+            alignment: start;
+            MarkView { mark: m; }
+        }
+        AuthorsView { authors: root.page.authors; }
+        if root.page.github != "": Link {
+            text: "GitHub";
+            horizontal-alignment: left;
+            clicked => { Platform.open-url(root.page.github); }
+        }
+        if root.page.nexus != "": Link {
+            text: "Nexus";
+            horizontal-alignment: left;
+            clicked => { Platform.open-url(root.page.nexus); }
+        }
+    }
+}
+
 export component PageView inherits Rectangle {
     in property <Page> page;
     callback view(int);
@@ -129,6 +184,15 @@ export component PageView inherits Rectangle {
     property <string> under: !root.page.art.titled ? root.page.original
         : root.page.offered != "" ? Tr.s("Версия ", "Version ") + root.page.offered : "";
     property <bool> has-text: root.page.blocks.length > 0;
+    property <bool> has-shots: root.page.shots.length > 0;
+    property <bool> paneled: root.wide && Skin.layout == "panel";
+    // The pictures are by the side of the text.
+    property <bool> sided: root.wide && root.has-text && root.has-shots
+        && (Skin.layout == "" || Skin.layout == "left");
+    property <bool> strip: root.has-text && root.has-shots
+        && (Skin.layout == "strip" || Skin.layout == "panel");
+    property <length> panel: root.paneled ? 300px : 0px;
+    property <length> main: root.room - (root.paneled ? root.panel + 32px : 0px);
     background: Skin.page;
     scroll := Scroll {
         width: root.width;
@@ -190,7 +254,7 @@ export component PageView inherits Rectangle {
                             color: #ece2cd;
                             wrap: word-wrap;
                         }
-                        if !root.beside: HorizontalLayout {
+                        if !root.beside && !root.paneled: HorizontalLayout {
                             alignment: start;
                             padding-top: 10px;
                             PageButtons {
@@ -198,11 +262,11 @@ export component PageView inherits Rectangle {
                                 huge: root.wide;
                             }
                         }
-                        if !root.beside && root.page.held.text != "": LanguageView {
+                        if !root.beside && !root.paneled && root.page.held.text != "": LanguageView {
                             text: root.page.held.text;
                         }
                     }
-                    if root.beside: VerticalLayout {
+                    if root.beside && !root.paneled: VerticalLayout {
                         alignment: end;
                         spacing: 8px;
                         PageButtons {
@@ -216,7 +280,7 @@ export component PageView inherits Rectangle {
                     }
                 }
             }
-            HorizontalLayout {
+            if !root.paneled: HorizontalLayout {
                 padding: 16px;
                 padding-left: 32px;
                 padding-right: 14px;
@@ -252,38 +316,50 @@ export component PageView inherits Rectangle {
                     wrap: word-wrap;
                 }
             }
-            if root.has-text: HorizontalLayout {
+            HorizontalLayout {
                 padding: 32px;
                 padding-right: 14px;
-                padding-top: 22px;
-                spacing: 40px;
+                padding-top: root.paneled ? 32px : 22px;
+                spacing: 32px;
                 VerticalLayout {
-                    width: root.wide && root.page.shots.length > 0
-                        ? root.room - root.aside - 40px : min(root.room, 860px);
+                    width: root.main;
                     alignment: start;
-                    spacing: 20px;
-                    Words {
-                        blocks: root.page.blocks;
+                    spacing: 28px;
+                    if root.strip: ShotsView {
+                        page: root.page;
+                        view(i) => { root.view(i); }
                     }
-                    if !root.wide: ShotsView {
+                    if root.has-text: HorizontalLayout {
+                        alignment: start;
+                        spacing: 40px;
+                        if root.sided && Skin.layout == "left": ShotsView {
+                            width: root.aside;
+                            page: root.page;
+                            view(i) => { root.view(i); }
+                        }
+                        VerticalLayout {
+                            width: root.sided ? root.room - root.aside - 40px
+                                : min(root.main, 860px);
+                            alignment: start;
+                            Words {
+                                blocks: root.page.blocks;
+                            }
+                        }
+                        if root.sided && Skin.layout == "": ShotsView {
+                            width: root.aside;
+                            page: root.page;
+                            view(i) => { root.view(i); }
+                        }
+                    }
+                    if root.has-shots && !root.sided && !root.strip: ShotsView {
                         page: root.page;
                         view(i) => { root.view(i); }
                     }
                 }
-                if root.wide && root.page.shots.length > 0: ShotsView {
-                    width: root.aside;
-                    page: root.page;
-                    view(i) => { root.view(i); }
-                }
-            }
-            if !root.has-text: VerticalLayout {
-                padding: 32px;
-                padding-right: 14px;
-                padding-top: 22px;
-                ShotsView {
-                    width: root.room;
-                    page: root.page;
-                    view(i) => { root.view(i); }
+                if root.paneled: VerticalLayout {
+                    width: root.panel;
+                    alignment: start;
+                    PanelView { page: root.page; }
                 }
             }
         }

@@ -84,6 +84,7 @@ export component Launcher inherits Window {
     callback wear(string);
     callback pick-buttons(string);
     callback pick-choice(string);
+    callback pick-layout(string);
     callback open-kept();
     in-out property <int> viewed: -1;
 
@@ -293,6 +294,7 @@ export component Launcher inherits Window {
                 wear(id) => { root.wear(id); }
                 pick-buttons(id) => { root.pick-buttons(id); }
                 pick-choice(look) => { root.pick-choice(look); }
+                pick-layout(layout) => { root.pick-layout(layout); }
                 open-kept => { root.open-kept(); }
                 browse => { root.browse(); }
                 save => { root.save-settings(); }

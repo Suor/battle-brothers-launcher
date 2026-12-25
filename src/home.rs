@@ -15,6 +15,8 @@ pub struct Settings {
     pub buttons: String,
     /// How one of several is chosen, see `choice` in theme.slint.
     pub choice: String,
+    /// Of a mod's page, see `layout` in theme.slint.
+    pub layout: String,
     /// Whether the catalog shows mods that are there; those just put it shows anyway.
     pub show_there: bool,
     /// The developer's mode: with cheats in the catalog and the engine.
@@ -43,6 +45,7 @@ impl Default for Settings {
             skin,
             buttons,
             choice: String::new(),
+            layout: String::new(),
             show_there: false,
             dev: false,
             window: None,

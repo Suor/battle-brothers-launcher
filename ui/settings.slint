@@ -51,6 +51,7 @@ export component SettingsView inherits Rectangle {
     callback wear(string);
     callback pick-buttons(string);
     callback pick-choice(string);
+    callback pick-layout(string);
     callback open-kept();
     public function key(text: string) -> bool { return scroll.key(text); }
     // Texts here lie right on the background.
@@ -131,6 +132,26 @@ export component SettingsView inherits Rectangle {
                     look: look;
                     selected: look == Skin.choice;
                     clicked => { root.pick-choice(look); }
+                }
+            }
+            Text {
+                text: Tr.s("Картинки на странице мода", "Pictures on a mod's page");
+                color: Skin.text;
+            }
+            FlexboxLayout {
+                alignment: start;
+                spacing: Skin.choice == "buttons" ? 0px : 24px;
+                for l in [
+                    { id: "", name: Tr.s("справа", "on the right") },
+                    { id: "left", name: Tr.s("слева", "on the left") },
+                    { id: "strip", name: Tr.s("сверху", "above") },
+                    { id: "below", name: Tr.s("снизу", "below") },
+                    { id: "panel", name: Tr.s("сверху, кнопки сбоку", "above, buttons aside") },
+                ]: Option {
+                    height: 34px;
+                    text: l.name;
+                    selected: l.id == Skin.layout;
+                    clicked => { root.pick-layout(l.id); }
                 }
             }
             Rectangle { height: 10px; }

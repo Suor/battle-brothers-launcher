@@ -743,6 +743,8 @@ fn on(ui: &Launcher) {
             }
             ui.invoke_list_to_top();
         });
+        // Both lists have a search.
+        run(|app| app.state.borrow().show_owned(&app.ui()));
     });
     ui.on_pick_base(|id| {
         regroup(|s, ui| {
@@ -797,6 +799,13 @@ fn on(ui: &Launcher) {
             if let Err(e) = game::show_dir(&app.home.join("replaced")) {
                 app.ui().set_settings_trouble(e.to_string().into());
             }
+        });
+    });
+    ui.on_pick_layout(|layout| {
+        run(|app| {
+            app.state.borrow_mut().settings.layout = layout.to_string();
+            app.ui().global::<Skin>().set_layout(layout);
+            app.save_settings();
         });
     });
     ui.on_pick_choice(|look| {
@@ -880,6 +889,7 @@ fn main() -> Result<(), slint::PlatformError> {
     skin::wear(&ui, &settings.skin);
     skin::set_buttons(&ui, &settings.buttons);
     ui.global::<Skin>().set_choice(settings.choice.as_str().into());
+    ui.global::<Skin>().set_layout(settings.layout.as_str().into());
     ui.global::<Tr>().set_ru(settings.ru);
     let source = source_at(options.catalog.as_ref().unwrap_or(&settings.catalog), &home);
     let pictures = Pictures::new(source.clone(), |key, pixels| {

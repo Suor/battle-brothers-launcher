@@ -116,14 +116,25 @@ fn rows<T: Clone + 'static>(items: &[T], n: usize) -> impl Iterator<Item = Model
     items.chunks(n.max(1)).map(|r| model(r.iter().cloned()))
 }
 
-/// By how many times wider than high each is: narrow ones stand by twos and threes. `wide`: there
-/// is the whole page for them, else a column.
-fn shot_rows(shapes: &[f32], wide: bool) -> Vec<ShotRow> {
-    let (least, most) = if wide { (3., 5.4) } else { (1., 2.2) };
+/// Where the pictures of a page stand.
+#[derive(Clone, Copy)]
+enum Shots {
+    Column,
+    Page,
+    Strip,
+}
+
+/// By how many times wider than high each is: narrow ones stand by twos and threes.
+fn shot_rows(shapes: &[f32], place: Shots) -> Vec<ShotRow> {
+    let (least, most, count) = match place {
+        Shots::Column => (1., 2.2, 3),
+        Shots::Page => (3., 5.4, 3),
+        Shots::Strip => (5.4, 7.6, 6),
+    };
     let mut rows: Vec<(Vec<i32>, f32)> = vec![];
     for (i, shape) in shapes.iter().enumerate() {
         match rows.last_mut() {
-            Some((row, sum)) if row.len() < 3 && *sum + shape <= most => {
+            Some((row, sum)) if row.len() < count && *sum + shape <= most => {
                 row.push(i as i32);
                 *sum += shape;
             }
@@ -999,7 +1010,7 @@ impl State {
         found
     }
 
-    fn show_owned(&self, ui: &Launcher) {
+    pub fn show_owned(&self, ui: &Launcher) {
         let (ru, query) = (self.settings.ru, ui.get_owned_query().to_lowercase());
         let held = self.held();
         let waits = |m: &Mod| {
@@ -1113,7 +1124,17 @@ impl State {
             (n, true) => notes.push(format!("в архиве ещё {}", count_of_mods(n, true))),
             (n, false) => notes.push(format!("{} more in the zip", n)),
         }
-        if let Some(now) = self.installed.version(&r.id) {
+        let has_russian = self.catalog.get(&r.id).is_some_and(|m| m.russian_build().is_some());
+        let is_other = r.in_russian != self.catalog.russian && has_russian;
+        if is_other {
+            notes.push(match r.in_russian {
+                true => self.say("на русском", "in Russian").into(),
+                false => self.say("на английском", "in English").into(),
+            });
+        }
+        let now = self.installed.version(&r.id);
+        // The language tells how it differs from the one there.
+        if let Some(now) = now.filter(|now| !is_other || *now != r.version) {
             notes.push(match (now == r.version, self.settings.ru) {
                 (true, true) => "заменён другой сборкой".into(),
                 (true, false) => "replaced by another build".into(),
@@ -1427,7 +1448,13 @@ impl State {
         });
         let shots: Vec<_> = shots.collect();
         let shapes: Vec<_> = shots.iter().map(|s| s.width / s.height).collect();
-        let shot_rows = shot_rows(&shapes, m.description(ru).is_empty());
+        let place = match self.settings.layout.as_str() {
+            _ if m.description(ru).is_empty() => Shots::Page,
+            "strip" | "panel" => Shots::Strip,
+            "below" => Shots::Page,
+            _ => Shots::Column,
+        };
+        let shot_rows = shot_rows(&shapes, place);
         let url = |u: &Option<String>| -> SharedString { u.as_deref().unwrap_or("").into() };
         let (offered, there) = (&self.offered(m).version, self.installed.version(&m.id));
         ui.set_page(Page {
@@ -1589,8 +1616,8 @@ mod tests {
 
     #[test]
     fn narrow_pictures_stand_together() {
-        let told = |shapes: &[f32], wide| -> Vec<(Vec<i32>, f32)> {
-            let rows = shot_rows(shapes, wide);
+        let told = |shapes: &[f32], place| -> Vec<(Vec<i32>, f32)> {
+            let rows = shot_rows(shapes, place);
             rows.iter().map(|r| (Model::iter(&r.shots).collect(), r.shape)).collect()
         };
         let shapes = [1.5, 1., 1., 0.5, 0.5, 0.75, 2.5, 0.5];
@@ -1601,8 +1628,10 @@ mod tests {
             (vec![6], 2.5),
             (vec![7], 1.),
         ];
-        assert_eq!(told(&shapes, false), rows);
-        assert_eq!(told(&[1.75; 4], true), [(vec![0, 1, 2], 5.25), (vec![3], 3.)]);
+        assert_eq!(told(&shapes, Shots::Column), rows);
+        let page = [(vec![0, 1, 2], 5.25), (vec![3], 3.)];
+        assert_eq!(told(&[1.75; 4], Shots::Page), page);
+        assert_eq!(told(&[1.75; 5], Shots::Strip), [(vec![0, 1, 2, 3], 7.), (vec![4], 5.4)]);
     }
 
     #[test]
