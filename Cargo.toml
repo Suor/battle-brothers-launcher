@@ -28,8 +28,8 @@ zip = { version = "9.10.1", default-features = false, features = ["deflate-flate
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
-    "Win32_Foundation", "Win32_Globalization", "Win32_System_Diagnostics_ToolHelp",
-    "Win32_System_Threading",
+    "Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Dwm",
+    "Win32_System_Diagnostics_ToolHelp", "Win32_System_Threading",
     "Win32_UI_WindowsAndMessaging",
 ] }
 winreg = "0.56"

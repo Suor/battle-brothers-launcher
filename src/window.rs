@@ -108,8 +108,13 @@ pub fn keep_pace(ui: &Launcher) -> slint::Timer {
     use slint::{Timer, TimerMode, winit_030::WinitWindowAccessor};
     let clock = Timer::default();
     let ui = ui.as_weak();
+    let mut is_bare = false;
     clock.start(TimerMode::Repeated, std::time::Duration::from_millis(16), move || {
         ui.unwrap().window().with_winit_window(|w| {
+            if !is_bare {
+                is_bare = true;
+                keep_bare(w);
+            }
             let rate = w.current_monitor().and_then(|m| m.refresh_rate_millihertz());
             if rate.is_some_and(|r| (1..20_000).contains(&r)) {
                 w.request_redraw();
@@ -117,6 +122,42 @@ pub fn keep_pace(ui: &Launcher) -> slint::Timer {
         });
     });
     clock
+}
+
+/// Without Aero Windows 7 draws its own title over ours whenever the focus comes or goes.
+#[cfg(windows)]
+fn keep_bare(window: &slint::winit_030::winit::window::Window) {
+    use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    use std::sync::atomic::{AtomicIsize, Ordering::Relaxed};
+    use windows_sys::Win32::{Foundation::*, Graphics::Dwm::*, UI::WindowsAndMessaging::*};
+    static BEFORE: AtomicIsize = AtomicIsize::new(0);
+
+    unsafe extern "system" fn handle(w: HWND, message: u32, a: WPARAM, b: LPARAM) -> LRESULT {
+        unsafe {
+            let mut has_aero = 1;
+            DwmIsCompositionEnabled(&mut has_aero);
+            if has_aero == 0 && message == WM_NCPAINT {
+                return 0;
+            }
+            let before = std::mem::transmute::<isize, WNDPROC>(BEFORE.load(Relaxed));
+            if has_aero != 0 || message != WM_NCACTIVATE {
+                return CallWindowProcW(before, w, message, a, b);
+            }
+            // It draws whatever it is asked, but not on a window that isn't seen.
+            let style = GetWindowLongPtrW(w, GWL_STYLE);
+            SetWindowLongPtrW(w, GWL_STYLE, style & !(WS_VISIBLE as isize));
+            let result = CallWindowProcW(before, w, message, a, b);
+            SetWindowLongPtrW(w, GWL_STYLE, style);
+            result
+        }
+    }
+
+    let Ok(RawWindowHandle::Win32(h)) = window.window_handle().map(|h| h.as_raw()) else { return };
+    let window = h.hwnd.get() as HWND;
+    unsafe {
+        BEFORE.store(GetWindowLongPtrW(window, GWLP_WNDPROC), Relaxed);
+        SetWindowLongPtrW(window, GWLP_WNDPROC, handle as *const () as isize);
+    }
 }
 
 #[cfg(test)]
