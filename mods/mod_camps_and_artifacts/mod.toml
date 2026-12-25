@@ -1,0 +1,10 @@
+category = "content"
+added = 2026-12-24
+fits = {legends = true, reforged = true}
+nexus = 678
+banner = "camps-header.png"
+name = "Лагеря и артефакты (переработанный)"
+summary = """\
+Лагеря посложнее и артефакты - предметы лучше именных. С ними поздняя игра становится длиннее и \
+интереснее."""
+source = "7e2faa30c9f9"

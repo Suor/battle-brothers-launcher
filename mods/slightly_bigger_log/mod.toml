@@ -1,0 +1,9 @@
+category = "comfort"
+added = 2026-12-24
+release = "zzz_slightly_bigger_log_v1_topleft.zip"
+name = "Увеличенный журнал боя"
+summary = "Журнал боя вчетверо выше и помнит 150 записей, а не 50."
+
+[en]
+name = "Slightly Bigger Log"
+summary = "Makes the combat log four times as tall and has it keep 150 entries instead of 50."

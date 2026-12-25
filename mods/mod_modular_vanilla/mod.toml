@@ -1,0 +1,6 @@
+category = "base"
+added = 2026-12-24
+nexus = 768
+name = "Modular Vanilla"
+summary = "Делит большие куски кода игры на части, чтобы моды меньше мешали друг другу."
+source = "22770dfce5a2"

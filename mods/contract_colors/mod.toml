@@ -1,0 +1,8 @@
+category = "comfort"
+added = 2026-12-24
+fits = {legends = true}
+nexus = 619
+name = "Цветные контракты"
+summary = "Важное в контрактах выделено цветом: враги, места и другие подсказки о цели."
+ru_from = "bbloncher"
+source = "c61a468eecb9"

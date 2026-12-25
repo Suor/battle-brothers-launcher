@@ -1,0 +1,8 @@
+category = "content"
+added = 2026-12-24
+fits = {add = true, remove = true}
+nexus = 756
+banner = "more-blood-header.png"
+name = "Больше крови"
+summary = "Больше крови: брызги и пятна обильнее, но экран ими не зальёт."
+source = "8fcf958c3b7b"

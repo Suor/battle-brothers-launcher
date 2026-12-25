@@ -1,0 +1,9 @@
+category = "content"
+added = 2026-12-24
+summary = "Дополняет Blazing Deserts: новая арена, южные предыстории, наёмники юга и события."
+
+[en]
+name = "Blazing Deserts+"
+summary = """\
+A content expansion to the Blazing Deserts DLC: an overhauled arena, southern backgrounds, new \
+units and events. Beta."""

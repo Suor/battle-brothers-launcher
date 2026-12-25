@@ -1,0 +1,9 @@
+category = "content"
+added = 2026-12-24
+nexus = 69
+name = "Девять жизней и увечье"
+summary = "С 'Девятью жизнями' павший боец выживает с увечьем в 61% случаев, а не в 33%."
+
+[en]
+name = "Nine Lives Survivor"
+summary = "With Nine Lives the chance to survive being struck down is 61% instead of 33%."

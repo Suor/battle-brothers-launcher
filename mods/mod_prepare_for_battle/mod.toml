@@ -1,0 +1,7 @@
+category = "helpers"
+added = 2026-12-24
+nexus = 557
+name = "Подготовка к бою"
+summary = "Сменить снаряжение и расставить бойцов можно прямо перед боем."
+ru_from = "bbloncher"
+source = "4300039037e0"

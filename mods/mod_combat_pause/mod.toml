@@ -1,0 +1,7 @@
+category = "comfort"
+added = 2026-12-24
+nexus = 354
+file = "modcombatpauseinputallowed"
+name = "Пауза в бою"
+summary = "Ставит бой на паузу по Shift+P."
+source = "0f3fcea90e60"

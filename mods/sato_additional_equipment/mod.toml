@@ -1,0 +1,8 @@
+category = "content"
+added = 2026-12-24
+name = "Новое снаряжение от Sato"
+summary = "Новые шлемы и доспех, многие в нескольких расцветках. Их носят и враги."
+
+[en]
+name = "Sato's Additional Equipment"
+summary = "Adds some new equipment, mostly helmets, some with color variants."

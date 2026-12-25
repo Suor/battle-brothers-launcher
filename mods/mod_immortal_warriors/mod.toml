@@ -1,0 +1,8 @@
+category = "content"
+added = 2026-12-24
+fits = {add = true, remove = false}
+nexus = 763
+banner = "immortal-warriors-header.png"
+name = "Бессмертные воины"
+summary = "Души древних воинов вселяются в ваших бойцов и после смерти возвращаются в кувшин."
+source = "20cfee417ade"

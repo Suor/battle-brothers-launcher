@@ -1,0 +1,6 @@
+category = "base"
+added = 2026-12-24
+nexus = 758
+name = "Dynamic Perks Framework"
+summary = "Позволяет модам собирать каждому бойцу своё дерево навыков."
+source = "c4560bf19cc2"

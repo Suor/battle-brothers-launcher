@@ -1,0 +1,10 @@
+# 1.20.0
+- https://github.com/Darxo/Hardened/releases/tag/1.20.0
+# 1.17.10
+- https://github.com/Darxo/Hardened/releases/tag/1.17.10
+# 1.17.5
+- https://github.com/Darxo/Hardened/releases/tag/1.17.5
+# 1.17.0
+- https://github.com/Darxo/Hardened/releases/tag/1.17.0
+# 1.16.2
+- https://github.com/Darxo/Hardened/releases/tag/1.16.2

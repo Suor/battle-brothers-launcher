@@ -1,0 +1,9 @@
+category = "base"
+added = 2026-12-24
+nexus = 42
+release = "mod_hooks_hackflow_21.2.zip"
+name = "Modding Script Hooks"
+summary = """\
+Основа старых модов: позволяет менять игру, не заменяя файлы целиком. Нужна и вместе с Modern \
+Hooks."""
+source = "4710000c0265"

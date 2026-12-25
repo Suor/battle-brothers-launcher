@@ -1,0 +1,8 @@
+category = "content"
+added = 2026-12-24
+fits = {remove = false}
+nexus = 920
+name = "Знамёна KdC"
+summary = "Новые знамёна для отряда. После их установки мод уже не убрать."
+source = "f7bde2430a53"
+titled = true

@@ -1,0 +1,10 @@
+category = "editors"
+added = 2026-12-24
+fits = {legends = false}
+nexus = 1340
+file = "modbreditor"
+name = "Breditor (редактор бойцов)"
+summary = "Редактор бойцов: характеристики, таланты, черты, увечья, предыстория, внешность и вещи."
+source = "9ea599c7ab5a"
+titled = true
+instead = {legends = "breditor_5_legends", reforged = "mod_breditor_reforged_patch"}

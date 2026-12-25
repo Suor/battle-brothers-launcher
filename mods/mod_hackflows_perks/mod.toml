@@ -1,0 +1,8 @@
+category = "content"
+added = 2026-12-24
+fits = {add = true, remove = true, reforged = true}
+nexus = 673
+banner = "hackflows-perks-header.png"
+name = "Навыки от hackflow"
+summary = "Небольшое, но приятное пополнение набора навыков."
+source = "40af40cbe6cd"

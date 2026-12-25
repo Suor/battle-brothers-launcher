@@ -1,0 +1,10 @@
+category = "editors"
+added = 2026-12-25
+nexus = 1340
+file = "modbreditorlegends"
+name = "Breditor для Legends"
+summary = "Редактор бойцов для Legends: характеристики, таланты, черты, увечья, предыстория и вещи."
+
+[en]
+name = "Breditor for Legends"
+summary = "The bro editor, Breditor 5, for Legends."

@@ -1,0 +1,9 @@
+category = "content"
+added = 2026-12-25
+name = "Новое именное оружие"
+summary = "Именное оружие тех видов, у которых его в игре нет, и новый крылатый цеп."
+
+[en]
+name = "Famed Weapons"
+summary = """\
+Famed versions of weapons the base game never made famed, plus a new weapon, the Winged Flail."""

@@ -1,0 +1,7 @@
+category = "content"
+added = 2026-12-24
+fits = {add = true, remove = false, legends = false}
+nexus = 697
+name = "Чудовища-чемпионы"
+summary = "Чемпионы бывают и среди чудовищ, а с каждого вида падает своя именная добыча."
+source = "fa8aed3ce9c5"

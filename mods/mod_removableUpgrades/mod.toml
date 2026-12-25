@@ -1,0 +1,7 @@
+category = "helpers"
+added = 2026-12-24
+nexus = 278
+file = "modremovableupgrades"
+name = "Съёмные улучшения брони"
+summary = "Улучшение можно снять с брони, а при замене старое вернётся на склад."
+source = "fce6f2e34080"

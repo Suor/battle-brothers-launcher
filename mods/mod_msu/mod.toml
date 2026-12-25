@@ -1,0 +1,7 @@
+category = "base"
+added = 2026-12-24
+nexus = 479
+name = "Modding Standards and Utilities (MSU)"
+summary = """\
+Библиотека для модов: настройки, назначение клавиш, совместимость. Нужна очень многим модам."""
+source = "4fc10d830be5"

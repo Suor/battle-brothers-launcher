@@ -1,0 +1,8 @@
+category = "content"
+added = 2026-12-24
+fits = {add = true, remove = true, legends = true, reforged = true}
+nexus = 1013
+name = "Прозвища для всех"
+summary = "Каждый боец получает прозвище себе под стать. Просто веселее."
+source = "ab8eab8449b9"
+banner = "nicknames-header.png"

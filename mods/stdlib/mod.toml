@@ -1,0 +1,7 @@
+category = "base"
+added = 2026-12-24
+nexus = 676
+banner = "stdlib-header.png"
+name = "stdlib"
+summary = "Библиотека для модов: то, чего не хватает в языке игры. Сама по себе ничего не меняет."
+source = "6edc8cf8a2f4"

@@ -1,0 +1,7 @@
+category = "content"
+added = 2026-12-24
+fits = {add = true, remove = true}
+nexus = 686
+name = "Больше любви к собакам"
+summary = "Собаки не гибнут, а убегают с поля боя. Раненой собаке нужно день-два на поправку."
+source = "fc8b505289be"

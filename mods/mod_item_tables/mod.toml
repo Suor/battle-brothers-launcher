@@ -1,0 +1,6 @@
+category = "base"
+added = 2026-12-24
+nexus = 760
+name = "Item Tables Framework"
+summary = "Позволяет модам выбирать предметы из наборов по сложным правилам."
+source = "0131a206256b"

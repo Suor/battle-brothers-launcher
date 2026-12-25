@@ -1,0 +1,7 @@
+category = "fixes"
+added = 2026-12-24
+nexus = 666
+banner = "events-delayed-fix-header.png"
+name = "Исправление задержки событий и целей"
+summary = "Убирает непредсказуемо долгие задержки перед событиями и целями отряда."
+source = "9f24c6ee1194"

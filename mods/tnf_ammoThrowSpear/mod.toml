@@ -1,0 +1,13 @@
+category = "content"
+added = 2026-12-24
+fits = {add = false}
+nexus = 69
+file = "tnfammothrowspear"
+name = "Боеприпасы для пилума"
+summary = "Пилум не пропадает после броска, а пополняется за 6 боеприпасов. Нужна новая игра."
+
+[en]
+name = "Ammo for Throwing Spear"
+summary = """\
+Throwing spears are refilled with ammunition instead of being destroyed on use. Needs a new \
+campaign."""

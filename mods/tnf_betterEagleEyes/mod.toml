@@ -1,0 +1,10 @@
+category = "content"
+added = 2026-12-24
+nexus = 69
+file = "tnfbettereagleeyes"
+name = "Усиленный Орлиный глаз"
+summary = "'Орлиный глаз' ещё и помогает стрелять издалека и по укрывшимся врагам."
+
+[en]
+name = "Better Eagle Eyes"
+summary = "Eagle Eyes also reduces the penalties to ranged hit chance from distance and cover."

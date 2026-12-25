@@ -1,0 +1,7 @@
+category = "comfort"
+added = 2026-12-24
+nexus = 730
+name = "Быстрый интерфейс"
+summary = "Убирает задержки, когда открываете склад, лавку или экран бойца."
+ru_from = "bbloncher"
+source = "c0873ba5cf52"

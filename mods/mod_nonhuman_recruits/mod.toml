@@ -1,0 +1,8 @@
+category = "content"
+added = 2026-12-25
+fits = {add = true, remove = false}
+nexus = 1326
+titled = true
+name = "Нелюди в отряде"
+summary = "Орки, гоблины, ведьмы, некроманты и звери среди наёмников, в любой предыстории отряда."
+source = "a38001df70c1"

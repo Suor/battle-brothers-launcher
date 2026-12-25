@@ -1,0 +1,9 @@
+category = "content"
+added = 2026-12-24
+nexus = 69
+name = "Выдержка против эффектов"
+summary = "'Выдержка' ещё и даёт шанс 33% вовсе не поддаться вредному эффекту."
+
+[en]
+name = "Resistance to Effects for Resilient"
+summary = "Resilient gives a 33% chance to resist any negative status effect."

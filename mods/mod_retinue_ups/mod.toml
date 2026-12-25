@@ -1,0 +1,9 @@
+category = "content"
+added = 2026-12-24
+fits = {add = true, remove = true}
+nexus = 681
+banner = "retinue-ups-header.png"
+name = "Повышения спутников"
+summary = """\
+Спутников можно повысить: один раз заплатить и получить от них больше, не занимая лишнего места."""
+source = "dd273809a9c0"

@@ -1,0 +1,7 @@
+category = "comfort"
+added = 2026-12-24
+nexus = 239
+name = "End's Inventory Management Overhaul (EIMO)"
+summary = """\
+Удобный склад: видно, что выгодно чинить, вещи можно пометить на продажу или оставить себе."""
+source = "4dfcaf0640ff"

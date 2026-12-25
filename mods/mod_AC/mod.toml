@@ -1,0 +1,8 @@
+category = "content"
+added = 2026-12-24
+fits = {add = true, remove = false, legends = false, reforged = true}
+nexus = 1054
+name = "Accessory Companions от hackflow"
+summary = """\
+Приручайте зверей и растите из них спутников: они получают уровни, характеристики и умения."""
+source = "59174f2aeb1c"

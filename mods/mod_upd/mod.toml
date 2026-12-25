@@ -1,0 +1,6 @@
+category = "base"
+added = 2026-12-24
+nexus = 767
+name = "Unified Perk Descriptions"
+summary = "Приводит описания навыков из разных модов к одному виду."
+source = "c2edc2e2d6eb"

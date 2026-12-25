@@ -1,0 +1,8 @@
+category = "content"
+added = 2026-12-24
+nexus = 331
+banner = "standout-enemies-header.png"
+name = "Выдающиеся враги"
+summary = """\
+Обычные враги иногда получают свои особенности. Бои меньше повторяются и становятся веселее."""
+source = "cc9104ba47a8"

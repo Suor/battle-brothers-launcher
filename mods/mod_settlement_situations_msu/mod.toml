@@ -1,0 +1,7 @@
+category = "helpers"
+added = 2026-12-24
+nexus = 551
+name = "События в поселениях"
+summary = "Показывает, как именно меняет цены и наём то, что происходит в поселении."
+ru_from = "bbloncher"
+source = "cee727a1fb3a"

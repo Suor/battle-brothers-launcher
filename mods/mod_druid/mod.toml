@@ -1,0 +1,8 @@
+category = "content"
+added = 2026-12-24
+fits = {reforged = true}
+nexus = 1061
+name = "Годный Друид"
+summary = "Добавляет друида: лесного мага, который зовёт диких зверей сражаться рядом с ним."
+source = "5c40682c0b73"
+banner = "druid-header.png"

@@ -1,0 +1,10 @@
+category = "overhaul"
+added = 2026-12-24
+summary = """\
+Большая переделка поверх Legends: новые происхождения, враги, навыки, вещи и легендарные места."""
+
+[en]
+name = "Sellswords Updated"
+summary = """\
+A comprehensive overhaul on top of Legends: new origins, enemies, perks, gear and legendary \
+locations."""

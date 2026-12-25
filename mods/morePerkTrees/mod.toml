@@ -1,0 +1,7 @@
+category = "content"
+added = 2026-12-24
+fits = {add = true, remove = true}
+nexus = 880
+name = "Новые деревья навыков (Reforged)"
+summary = "В Reforged боец может со временем открыть новые деревья навыков в тренировочном зале."
+source = "07d270a268f0"

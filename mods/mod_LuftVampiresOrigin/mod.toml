@@ -1,0 +1,9 @@
+category = "content"
+added = 2026-12-24
+nexus = 495
+name = "Красный двор (Legends)"
+summary = """\
+Играйте за отряд некрокультистов: своё дерево навыков, предыстории и события. Нужен Legends."""
+russian = {mod_legends = ">=19.4,<20"}
+ru_from = "bbloncher"
+source = "2921e43c8cc2"

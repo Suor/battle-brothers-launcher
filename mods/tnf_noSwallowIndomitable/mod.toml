@@ -1,0 +1,9 @@
+category = "content"
+added = 2026-12-24
+nexus = 69
+name = "Непоколебимых не глотают"
+summary = "Бойца под действием 'Непоколебимого' не проглотит нахцерер и не утащит кракен."
+
+[en]
+name = "No Swallow for Indomitable"
+summary = "Indomitable also protects from being swallowed by Nachzehrers or dragged by the Kraken."

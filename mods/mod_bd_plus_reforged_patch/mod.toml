@@ -1,0 +1,9 @@
+category = "fixes"
+added = 2026-12-25
+discord = "https://discord.com/channels/1006908336991645757/1006908337981509725/1485167433089024141"
+summary = "Свои деревья навыков для предысторий Blazing Deserts+ в Reforged."
+
+[en]
+name = "Blazing Deserts+ and Reforged Patch"
+summary = "Gives the backgrounds of Blazing Deserts+ perk trees of their own in Reforged."
+author = "uber_bagel"

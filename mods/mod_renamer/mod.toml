@@ -1,0 +1,8 @@
+category = "comfort"
+added = 2026-12-24
+fits = {add = true, remove = true}
+nexus = 671
+banner = "renamer-header.png"
+name = "Бойцы под номерами"
+summary = "Вместо прозвища у бойца будет ремесло и номер: Фермер II, Подёнщик IV."
+source = "6788fc1340a4"

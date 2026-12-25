@@ -1,0 +1,9 @@
+category = "editors"
+added = 2026-12-24
+fits = {legends = true, reforged = true}
+nexus = 677
+banner = "bro-studio-header.png"
+name = "Мастерская бойцов"
+summary = """\
+Настройте новых бойцов и повышение уровня: таланты, очки навыков, черты, рост характеристик."""
+source = "a49850a0db40"

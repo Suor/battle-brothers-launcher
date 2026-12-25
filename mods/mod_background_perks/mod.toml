@@ -1,0 +1,10 @@
+category = "content"
+added = 2026-12-24
+fits = {reforged = true}
+nexus = 661
+banner = "background-perks-header.png"
+# 2.2.1, before 2.3
+skip = ["2.21"]
+name = "Начальные навыки предысторий"
+summary = "У бойца могут быть навыки уже при найме, а какие, зависит от его предыстории."
+source = "da277b3d46fc"

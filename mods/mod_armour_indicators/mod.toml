@@ -1,0 +1,7 @@
+category = "comfort"
+added = 2026-12-24
+nexus = 96
+name = "Состояние брони"
+summary = "Значки показывают, насколько повреждены шлем, доспех, оружие и щит бойца."
+ru_from = "bbloncher"
+source = "13854e962ecf"

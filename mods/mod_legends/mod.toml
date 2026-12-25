@@ -1,0 +1,9 @@
+category = "overhaul"
+added = 2026-12-24
+nexus = 60
+name = "Legends"
+summary = """\
+Самая большая переделка Battle Brothers: новые начала, командиры, лагерь, создание мира, враги, \
+оружие, навыки и рисовка, другое поведение персонажей."""
+source = "abf0b3f7f68a"
+titled = true

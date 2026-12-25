@@ -1,0 +1,10 @@
+category = "base"
+# It has only errors to say, better the newest one
+russian = false
+added = 2026-12-24
+nexus = 685
+name = "Modern Hooks"
+summary = """\
+Основа новых модов: позволяет менять игру, не заменяя файлы целиком. Старую полностью не \
+заменяет, могут понадобиться обе."""
+source = "a3c3893735da"

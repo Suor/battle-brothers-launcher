@@ -1,0 +1,11 @@
+category = "editors"
+added = 2026-12-24
+nexus = 294
+file = "modhxbreditorvanilla"
+part = true
+name = "Breditor 4.31"
+summary = "Прежний редактор бойцов, на нём работает Breditor для Reforged."
+
+[en]
+name = "Breditor 4.31"
+summary = "The older bro editor, the one Breditor for Reforged works on."

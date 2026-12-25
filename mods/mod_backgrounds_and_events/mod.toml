@@ -1,0 +1,9 @@
+category = "content"
+added = 2026-12-24
+fits = {add = true, remove = false, legends = true, reforged = true}
+nexus = 769
+name = "Новые предыстории и события"
+author = "hackflow"
+summary = """\
+36 новых предысторий, 54 события и 4 новых начала, чтобы нанимать бойцов снова стало интересно."""
+source = "cb6377386f9c"

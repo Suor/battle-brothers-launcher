@@ -1,0 +1,9 @@
+category = "content"
+added = 2026-12-24
+name = "Больше рецептов (Reforged)"
+summary = "Таксидермист в Reforged делает почти все зелья анатомов, редкие вещи и улучшает трофеи."
+
+[en]
+name = "Crafting Expansion Reforged"
+summary = """\
+Turns the Taxidermist into a real workshop: anatomist potions, rare items, upgraded trophies."""

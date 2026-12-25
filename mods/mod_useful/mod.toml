@@ -1,0 +1,9 @@
+category = "content"
+added = 2026-12-24
+fits = {add = true, remove = true, reforged = true}
+nexus = 682
+banner = "useful-header.png"
+name = "Полезные вещи"
+summary = """\
+Слабые вещи становятся полезнее: именное оружие гоблинов, двуручные кистени, сети, кулаки."""
+source = "1175b65b3395"

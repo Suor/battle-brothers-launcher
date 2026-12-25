@@ -1,0 +1,8 @@
+category = "content"
+added = 2026-12-24
+nexus = 790
+github = "chopeks/mod_find_legendary_maps"
+name = "Карты легендарных мест"
+summary = "Карты, которые указывают путь к легендарным местам и именным вещам."
+ru_from = "bbloncher"
+source = "c3bc727241c1"

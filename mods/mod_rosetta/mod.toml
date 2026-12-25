@@ -1,0 +1,9 @@
+category = "base"
+added = 2026-12-24
+fits = {add = true, remove = true}
+nexus = 802
+banner = "rosetta-header.png"
+name = "Rosetta"
+summary = """\
+Переводит моды на другие языки, не меняя их самих. Нужна, чтобы работали русские переводы."""
+source = "9647ad5cdd24"

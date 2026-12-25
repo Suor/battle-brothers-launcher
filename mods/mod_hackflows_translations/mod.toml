@@ -1,0 +1,7 @@
+category = "comfort"
+added = 2026-12-24
+fits = {add = true, remove = true, reforged = true}
+nexus = 1351
+name = "Переводы от hackflow"
+summary = "Русские переводы чужих модов: Swifter, Crock Pot и ещё нескольких. Сами моды не меняет."
+source = "dc878239cda4"

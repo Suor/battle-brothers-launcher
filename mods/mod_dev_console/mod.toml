@@ -1,0 +1,5 @@
+category = "editors"
+added = 2026-12-24
+nexus = 380
+summary = "Консоль для создателей модов: выполняет код прямо в игре."
+source = "db5e43ff9a71"

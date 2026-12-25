@@ -1,0 +1,8 @@
+category = "content"
+added = 2026-12-24
+fits = {add = true, remove = false, legends = true, reforged = true}
+nexus = 855
+banner = "perma-header.png"
+name = "Увечья от hackflow"
+summary = "Увечья не такие суровые, лучше сбалансированы и веселее."
+source = "2c67d5e38ac2"

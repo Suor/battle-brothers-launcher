@@ -1,0 +1,9 @@
+category = "content"
+added = 2026-12-24
+fits = {add = true, remove = true, legends = true, reforged = true}
+nexus = 1010
+name = "Испытания"
+summary = """\
+Испытания на выбор: меньше добычи, запрет щитов, наём вслепую, дорогая еда, сильные враги."""
+source = "c9e115791161"
+banner = "challenges-header.png"

@@ -1,0 +1,10 @@
+category = "content"
+added = 2026-12-24
+nexus = 69
+file = "tnftruenightowl"
+name = "Настоящий Полуночник"
+summary = "'Полуночник' вдвое уменьшает все ночные помехи, в том числе стрельбе."
+
+[en]
+name = "True Night Owl"
+summary = "Night Owl halves all nighttime penalties, those to ranged skill and defense too."

@@ -1,0 +1,6 @@
+category = "base"
+added = 2026-12-24
+nexus = 759
+name = "Dynamic Spawns Framework"
+summary = "Позволяет модам собирать отряды врагов на ходу, а не брать из готового списка."
+source = "6d0106f9b0be"

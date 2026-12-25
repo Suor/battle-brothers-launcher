@@ -1,0 +1,13 @@
+category = "content"
+added = 2026-12-24
+discord = "https://discord.com/channels/547043336465154049/1163150860445024286/1491615309738803210"
+release = "mod_ACU_1.2.4.zip"
+summary = "Приручайте зверей и растите из них спутников с уровнями и умениями. Для Legends."
+# Of Legends 19.1
+russian = false
+ru_from = "bbloncher"
+
+[en]
+name = "Accessory Companions Updated"
+summary = "Tame beasts and raise them: companions gain levels, attributes and skills. For Legends."
+author = "EmoUsedHM01"

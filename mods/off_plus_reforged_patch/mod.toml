@@ -1,0 +1,7 @@
+category = "fixes"
+added = 2026-12-24
+summary = "Мелкие исправления, чтобы Of Flesh and Faith+ лучше уживался с Reforged."
+
+[en]
+name = "Of Flesh and Faith+ and Reforged Patch"
+summary = "Fixes minor incompatibilities between Of Flesh and Faith Plus and Reforged."

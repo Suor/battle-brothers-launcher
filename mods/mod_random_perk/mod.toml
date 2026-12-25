@@ -1,0 +1,7 @@
+category = "content"
+added = 2026-12-24
+fits = {add = true, remove = true, reforged = true}
+nexus = 1364
+name = "Случайный навык"
+summary = "Навык выбирает судьба: берите тот, что выпал, или один из нескольких."
+source = "c5f71d0e79d3"

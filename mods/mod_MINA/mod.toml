@@ -1,0 +1,9 @@
+category = "content"
+added = 2026-12-24
+fits = {add = true, remove = true}
+nexus = 530
+name = "Численность врагов словами"
+summary = """\
+Точного числа врагов на карте больше не видно, только слова: 'несколько', 'десятки', 'армия'."""
+ru_from = "bbloncher"
+source = "fce89b0bf70e"

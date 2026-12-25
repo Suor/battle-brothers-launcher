@@ -1,0 +1,9 @@
+category = "content"
+added = 2026-12-24
+fits = {reforged = true}
+nexus = 830
+file = "backgroundbonuses"
+name = "Умения предысторий"
+summary = "У каждой предыстории своё постоянное умение, примерно равное по силе одному навыку."
+ru_from = "bbloncher"
+source = "4d7e52876a5d"

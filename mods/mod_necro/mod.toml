@@ -1,0 +1,9 @@
+category = "content"
+added = 2026-12-24
+fits = {remove = false, reforged = true}
+nexus = 775
+banner = "necro-header.png"
+name = "Годный Некромант"
+summary = """\
+Некромант, за которого можно играть, вернулся: баланс стал лучше, а играть веселее."""
+source = "845a632e11bd"

@@ -1,0 +1,10 @@
+category = "content"
+added = 2026-12-24
+fits = {add = true, remove = false, legends = true, reforged = true}
+nexus = 665
+banner = "elite-few-header.png"
+name = "Отборные бойцы (обновлённый)"
+summary = """\
+Некоторые бойцы оказываются мастерами: лучшие характеристики, лишний талант и никаких дурных \
+черт."""
+source = "a3856b27cf29"

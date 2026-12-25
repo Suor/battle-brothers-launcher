@@ -1,0 +1,6 @@
+category = "base"
+added = 2026-12-24
+nexus = 766
+name = "Stack Based Skills"
+summary = "Следит, чтобы умение, полученное из двух источников, не пропадало вместе с одним из них."
+source = "85245daebcf8"

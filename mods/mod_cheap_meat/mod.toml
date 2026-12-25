@@ -1,0 +1,8 @@
+category = "content"
+added = 2026-12-24
+fits = {reforged = true}
+nexus = 323
+banner = "cheap-meat-header.png"
+name = "Дешёвое мясо"
+summary = "Наём и проверка новобранцев стоят вдвое дешевле, а с Вербовщиком ещё меньше."
+source = "bd64c7f47921"

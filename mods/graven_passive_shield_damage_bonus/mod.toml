@@ -1,0 +1,7 @@
+category = "content"
+added = 2026-12-24
+nexus = 746
+name = "Износ щитов"
+summary = "Щиты портятся от каждого отражённого удара, и сильнее всего от тяжёлого оружия."
+ru_from = "bbloncher"
+source = "f400168e6c3f"

@@ -1,0 +1,7 @@
+category = "content"
+added = 2026-12-24
+nexus = 58
+file = "modxpinreserve"
+name = "Опыт в резерве"
+summary = "Бойцы в резерве получают немного опыта, глядя на бой."
+source = "d2c5204d79b6"

@@ -1,0 +1,8 @@
+category = "comfort"
+added = 2026-12-24
+fits = {legends = false}
+nexus = 357
+name = "Обратный выкуп"
+summary = "Случайно проданную вещь можно выкупить за ту же цену, а купленную так же вернуть."
+ru_from = "bbloncher"
+source = "9433f2b5aa20"

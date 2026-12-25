@@ -1,0 +1,10 @@
+category = "content"
+added = 2026-12-24
+nexus = 69
+file = "tnftriesbowyer"
+name = "Упорный мастер луков"
+summary = "Мастер по изготовлению луков пробует снова, пока не сделает шедевр, и так каждый мастер."
+
+[en]
+name = "Bowyer Crafting Tries"
+summary = "Bowyers can keep trying to craft a masterwork bow, and each can make his own."

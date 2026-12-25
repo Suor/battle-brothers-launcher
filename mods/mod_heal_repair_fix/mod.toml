@@ -1,0 +1,7 @@
+category = "fixes"
+added = 2026-12-24
+nexus = 668
+banner = "heal-repair-fix-header.png"
+name = "Исправление стряпухи и кузнеца"
+summary = "Стряпуха и кузнец наконец ускоряют лечение и починку: в самой игре это сломано."
+source = "47ece3b945ef"

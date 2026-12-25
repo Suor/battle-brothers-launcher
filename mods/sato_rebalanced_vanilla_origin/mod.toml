@@ -1,0 +1,8 @@
+category = "content"
+added = 2026-12-24
+name = "Правки происхождений от Sato"
+summary = "Подправляет происхождения самой игры, в том числе обучение и Дезертиров."
+
+[en]
+name = "Sato's Rebalanced Vanilla Origins"
+summary = "Rebalances some of the official origins, such as the tutorial one and Deserters."

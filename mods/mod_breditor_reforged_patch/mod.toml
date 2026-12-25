@@ -1,0 +1,9 @@
+category = "editors"
+added = 2026-12-24
+nexus = 765
+name = "Breditor для Reforged"
+summary = "Редактор бойцов для Reforged: характеристики, таланты, черты, предыстория и вещи."
+
+[en]
+name = "Breditor for Reforged"
+summary = "Makes the bro editor, Breditor 4.31, work with Reforged. The editor itself comes along."

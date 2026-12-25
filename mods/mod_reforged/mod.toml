@@ -1,0 +1,9 @@
+category = "overhaul"
+added = 2026-12-24
+fits = {add = false, remove = false, legends = false}
+nexus = 765
+name = "Reforged"
+summary = """\
+Полная переделка игры: новые правила, больше глубины и разнообразия, но без рутины. Деревья \
+навыков у каждого свои, новых навыков больше сотни."""
+source = "17438a30cc92"

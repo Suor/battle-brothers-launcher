@@ -1,0 +1,8 @@
+category = "content"
+added = 2026-12-24
+summary = "Дополнение к Reforged: южные деревни, пещеры чудовищ, новые вещи и враги."
+
+[en]
+name = "Crock Pot"
+summary = """\
+A collection of content for Reforged: southern villages, beast caves, new items and enemies."""

@@ -1,0 +1,8 @@
+category = "content"
+added = 2026-12-24
+name = "Расцветки снаряжения от Sato"
+summary = "Новые расцветки и виды обычных доспехов и шлемов: плащи, капюшоны, гербы знатных домов."
+
+[en]
+name = "Sato's Equipment Variants"
+summary = "Adds visual variants of existing armor and helmets."
