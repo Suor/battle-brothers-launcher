@@ -544,6 +544,12 @@ def known_files(id, entries, page, rows, fixed):
     return out | {e.sha: [id, e.version, build] for e, build in fixed}
 
 
+def russian_files(mods):
+    """Files of the builds in Russian: the launcher tells by them which language is there."""
+    return [r["file"] for m in mods for r in [m, *m["others"]]
+            if r["russian"] and not r["russian"]["by"]]
+
+
 def readable(e):
     """The zip to read dependencies from: scripts of a compiled one are decompiled."""
     if not store.read_all([e.path])[e.path]["compiled"]:
@@ -761,6 +767,8 @@ def main(out, refresh, pages_too):
                 f["url"] = url
     known |= {e.sha: [id, e.version, None] + [True] * is_ru
               for id, all in old.items() for e, is_ru, _ in all if e.sha not in known}
+    for f in russian_files(mods):
+        known[f["sha256"]] = [*known[f["sha256"]][:3], True]
     link_mods(mods, infos)
     listed = {m["id"] for m in mods}
     for id, size in full_sizes(mods).items():

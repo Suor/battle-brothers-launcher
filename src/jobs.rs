@@ -85,6 +85,34 @@ impl Task {
         }
     }
 
+    /// What is wrong after it, though all has gone well: our mistake, which must not go unsaid.
+    fn undone(&self, s: &State) -> Option<String> {
+        let (there, catalog) = (&s.installed, &s.catalog);
+        let is_left = |id: &&String| {
+            let m = catalog.get(id);
+            match self.deed {
+                Deed::Russian => m.is_some_and(|m| there.in_russian(m, catalog).is_some()),
+                Deed::English => m.is_some_and(|m| !there.in_english(m, catalog).is_empty()),
+                Deed::Install => m.is_some() && there.version(id).is_none(),
+                Deed::Remove => there.version(id).is_some(),
+                _ => false,
+            }
+        };
+        let left: Vec<_> = self.ids.iter().filter(is_left).collect();
+        let names: Vec<_> = left.iter().map(|id| catalog.name_of(id, s.settings.ru)).collect();
+        let how = match self.deed {
+            Deed::Russian => s.say("остался на английском", "stays in English"),
+            Deed::English => s.say("остался на русском", "stays in Russian"),
+            Deed::Install => s.say("не появился", "hasn't appeared"),
+            _ => s.say("никуда не делся", "is still there"),
+        };
+        let ours = s.say(
+            "файлы заменены, но мод {}. Это ошибка лончера, сообщите о ней.",
+            "the files are changed, but the mod {}. It is a bug of the launcher, please report it.",
+        );
+        (!names.is_empty()).then(|| format!("{}: {}", names.join(", "), ours.replace("{}", how)))
+    }
+
     /// To do it whatever is wrong.
     fn insist<'a>(&self, s: &'a State) -> &'a str {
         match self.deed {
@@ -265,11 +293,13 @@ impl App {
     }
 
     fn finish(&self, result: Result<(), Failure>) {
+        let mut done = None;
         {
             let mut s = self.state.borrow_mut();
             let Some(Running { task, .. }) = s.running.take() else { return };
             if result.is_ok() {
                 s.just_put.extend(task.ids.iter().cloned());
+                done = Some(task.clone());
             }
             if let Err(why) = result && why != Failure::Cancelled {
                 s.trouble = format!("{}: {}", task.name(&s), why.text(s.settings.ru));
@@ -277,7 +307,15 @@ impl App {
                 s.failed = [task].into_iter().chain(std::mem::take(&mut s.queue)).collect();
             }
         }
-        self.scan(App::next);
+        self.scan(move |app| {
+            let undone = done.and_then(|t| t.undone(&app.state.borrow()));
+            if let Some(why) = undone {
+                let mut s = app.state.borrow_mut();
+                s.trouble = why;
+                s.failed.clear();
+            }
+            app.next();
+        });
     }
 
     /// The download that runs, or a task that waits.

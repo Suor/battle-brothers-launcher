@@ -224,6 +224,15 @@ def test_changes_told_in_description():
         [["1.6.1", ["New one", "Fixed"]], ["1.4.0", ["First"]]]
 
 
+def test_russian_files():
+    def release(name, russian):
+        return {"file": {"name": name}, "russian": russian}
+
+    mods = [{**release("en", None), "others": [release("ru", {"by": []})]},
+            {**release("by", {"by": ["translation"]}), "others": []}]
+    assert [f["name"] for f in lc.russian_files(mods)] == ["ru"]
+
+
 def test_release_notes():
     body = """Requires MSU.\r
 ## FEATURES\r

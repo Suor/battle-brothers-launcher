@@ -54,6 +54,7 @@ pub struct Removed {
     pub name: String,
     pub version: String,
     pub modified: bool,
+    pub in_russian: bool,
     /// Its own and those of its parts.
     pub zips: Vec<PathBuf>,
     /// All that is in them, with versions.
@@ -256,6 +257,7 @@ impl Installed {
                     name: own.map_or(String::new(), |r| r.name.clone()),
                     version: k.1.clone(),
                     modified: k.2 == MODIFIED,
+                    in_russian: k.3,
                     mods: mods.map(|k| (k.0, k.1)).collect(),
                     zips: zips.iter().map(|(path, _)| path.to_path_buf()).collect(),
                 }
