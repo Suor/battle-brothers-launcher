@@ -1,0 +1,287 @@
+import { Look, Part } from "types.slint";
+import { Skin, Tr } from "theme.slint";
+import { Button, Field, Framed, Link, Option, Pressable, Scroll } from "widgets.slint";
+import { PartView } from "russian.slint";
+
+component LookView inherits Rectangle {
+    in property <Look> look;
+    in property <bool> selected;
+    callback clicked <=> area.clicked;
+    width: 152px;
+    height: 124px;
+    Framed {
+        y: 0;
+        height: 95px;
+        lit: root.selected || area.has-hover;
+        Image {
+            x: 5px;
+            y: 5px;
+            width: parent.width - 2 * self.x;
+            height: parent.height - 2 * self.y;
+            source: root.look.picture;
+            image-fit: fill;
+        }
+    }
+    Text {
+        y: 98px;
+        text: root.look.name;
+        font-size: 17px;
+        color: root.selected ? Skin.new : area.has-hover ? Skin.hot : Skin.text;
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+    }
+}
+
+export component SettingsView inherits Rectangle {
+    in-out property <string> catalog <=> address.text;
+    in-out property <string> game <=> folder.text;
+    in property <[string]> games;
+    in property <string> kept;
+    in property <string> cache;
+    callback purge();
+    in property <string> trouble;
+    in property <string> build;
+    // Where to write of a bug.
+    in property <string> report;
+    // The address of our catalog.
+    in property <string> ours;
+    in property <[Look]> looks;
+    in property <[Look]> kinds;
+    callback wear(string);
+    callback pick-buttons(string);
+    callback pick-choice(string);
+    callback open-kept();
+    public function key(text: string) -> bool { return scroll.key(text); }
+    // Texts here lie right on the background.
+    background: Skin.id == "wood" ? transparent : Skin.page;
+    callback browse();
+    in property <bool> dev;
+    in property <Part> engine;
+    callback set-dev(bool);
+    callback answer(string);
+    // Seven clicks on the build open the developer's mode.
+    property <int> clicks;
+    callback save();
+    scroll := Scroll {
+        width: root.width;
+        height: root.height;
+        content: body.preferred-height + 28px;
+        body := VerticalLayout {
+            x: 32px;
+            y: 14px;
+            width: min(root.width - 64px, 900px);
+            height: self.preferred-height;
+            alignment: start;
+            spacing: 12px;
+            Text {
+                text: Tr.s("Оформление", "Look");
+                color: Skin.text;
+            }
+            HorizontalLayout {
+                alignment: start;
+                spacing: 14px;
+                for l in root.looks: LookView {
+                    look: l;
+                    selected: l.id == Skin.id;
+                    clicked => { root.wear(l.id); }
+                }
+            }
+            Text {
+                text: Tr.s("Кнопки", "Buttons");
+                color: Skin.text;
+            }
+            HorizontalLayout {
+                alignment: start;
+                spacing: 14px;
+                for b in root.kinds: VerticalLayout {
+                    Pressable {
+                        width: 152px;
+                        height: 56px;
+                        kind: b.id;
+                        art: b.picture;
+                        art-hovered: b.hovered;
+                        text: b.name;
+                        font-size: 20px;
+                        clicked => { root.pick-buttons(b.id); }
+                    }
+                    Rectangle {
+                        height: 3px;
+                        Rectangle {
+                            width: 60px;
+                            background: b.id == Skin.buttons ? Skin.new : transparent;
+                        }
+                    }
+                }
+            }
+            Text {
+                text: Tr.s("Выбор порядка и игры в каталоге",
+                    "Choice of the order and the game in the catalog");
+                color: Skin.text;
+            }
+            HorizontalLayout {
+                alignment: start;
+                spacing: 24px;
+                height: 34px;
+                for look in ["", "radio", "buttons"]: Option {
+                    text: look == "radio" ? Tr.s("с кружками", "radio buttons")
+                        : look == "buttons" ? Tr.s("кнопками", "pressed buttons")
+                        : Tr.s("просто слова", "just words");
+                    look: look;
+                    selected: look == Skin.choice;
+                    clicked => { root.pick-choice(look); }
+                }
+            }
+            Rectangle { height: 10px; }
+            Text {
+                text: Tr.s("Папка игры. Пусто: искать в Steam и GOG.",
+                    "The game's folder. Empty: look for it in Steam and GOG.");
+                color: Skin.text;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                folder := Field {
+                    hint: "Battle Brothers";
+                    left => { root.save(); }
+                    done => { root.save(); }
+                    horizontal-stretch: 1;
+                }
+                Button {
+                    height: 44px;
+                    text: Tr.s("Выбрать…", "Browse…");
+                    clicked => { root.browse(); }
+                }
+            }
+            if root.trouble != "": Text {
+                text: root.trouble;
+                color: Skin.danger;
+                wrap: word-wrap;
+            }
+            for g in root.games: Link {
+                text: Tr.s("Найдена: ", "Found: ") + g;
+                overflow: elide;
+                quiet: true;
+                selected: g == root.game;
+                height: 32px;
+                clicked => {
+                    root.game = g;
+                    root.save();
+                }
+            }
+            Rectangle { height: 10px; }
+            Text {
+                text: Tr.s("Каталог модов: адрес сервера или папка. Пусто: наш.",
+                    "The catalog of mods: a server's address or a folder. Empty: ours.");
+                color: Skin.text;
+                wrap: word-wrap;
+            }
+            address := Field {
+                hint: root.ours;
+                left => { root.save(); }
+                done => { root.save(); }
+            }
+            Rectangle { height: 10px; }
+            Text {
+                text: Tr.s("Заменённые и удалённые моды", "Mods replaced and removed");
+                color: Skin.text;
+            }
+            HorizontalLayout {
+                alignment: start;
+                height: 32px;
+                spacing: 24px;
+                kept-path := TextInput {
+                    text: root.kept;
+                    read-only: true;
+                    single-line: true;
+                    color: Skin.dim;
+                    selection-background-color: #7a5520;
+                    selection-foreground-color: #ffffff;
+                    vertical-alignment: center;
+                    preferred-width: path-size.preferred-width;
+                    path-size := Text {
+                        visible: false;
+                        text: root.kept;
+                    }
+                }
+                Link {
+                    text: Tr.s("Открыть", "Open");
+                    clicked => { root.open-kept(); }
+                }
+                Link {
+                    text: copied.running ? Tr.s("Скопировано", "Copied")
+                        : Tr.s("Скопировать", "Copy");
+                    clicked => {
+                        kept-path.select-all();
+                        kept-path.copy();
+                        copied.running = true;
+                    }
+                }
+                copied := Timer {
+                    interval: 2s;
+                    running: false;
+                    triggered => { self.running = false; }
+                }
+            }
+            Rectangle { height: 10px; }
+            HorizontalLayout {
+                alignment: start;
+                spacing: 24px;
+                Text {
+                    text: Tr.s("Кэш каталога, картинок и загрузок: ",
+                        "Cache of the catalog, pictures and downloads: ") + root.cache;
+                    color: Skin.text;
+                    vertical-alignment: center;
+                }
+                Button {
+                    text: Tr.s("Очистить", "Clear");
+                    clicked => { root.purge(); }
+                }
+            }
+            HorizontalLayout {
+                alignment: start;
+                height: 32px;
+                spacing: 24px;
+                Text {
+                    text: root.build;
+                    color: Skin.dim;
+                    vertical-alignment: center;
+                    TouchArea {
+                        clicked => {
+                            root.clicks += 1;
+                            if (root.clicks == 7) {
+                                root.clicks = 0;
+                                root.set-dev(true);
+                            }
+                        }
+                    }
+                }
+                Link {
+                    text: Tr.s("Сообщить об ошибке", "Report a bug");
+                    clicked => {
+                        Platform.open-url(root.report);
+                    }
+                }
+            }
+            if root.dev: HorizontalLayout {
+                alignment: start;
+                height: 32px;
+                spacing: 24px;
+                Text {
+                    text: Tr.s("Режим разработчика: в каталоге видны читы и инструменты",
+                        "Developer's mode: the catalog shows cheats and tools");
+                    color: Skin.text;
+                    vertical-alignment: center;
+                }
+                Link {
+                    text: Tr.s("Выключить", "Turn off");
+                    clicked => { root.set-dev(false); }
+                }
+            }
+            if root.dev: PartView {
+                part: root.engine;
+                answer(id) => { root.answer(id); }
+            }
+        }
+    }
+}

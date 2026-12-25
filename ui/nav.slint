@@ -1,0 +1,123 @@
+import { Skin, Tr } from "theme.slint";
+import { Button, Link } from "widgets.slint";
+
+component Item inherits Rectangle {
+    in property <string> text;
+    in property <int> count;
+    in property <int> total;
+    in property <int> more;
+    in property <bool> selected;
+    callback clicked <=> area.clicked;
+    height: 50px;
+    border-radius: 4px;
+    background: root.selected ? @linear-gradient(90deg, Skin.pick.with-alpha(0.8) 0%,
+            Skin.pick.with-alpha(0.2) 100%)
+        : area.has-hover ? Skin.hover : transparent;
+    if root.selected: Rectangle {
+        x: 0;
+        width: 3px;
+        background: Skin.new;
+    }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        Text {
+            text: root.text;
+            font-family: Skin.title-font;
+            font-size: 19px;
+            color: root.selected ? Skin.chosen : Skin.text;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        if root.total > 0: Text {
+            text: root.total;
+            font-size: 18px;
+            color: Skin.dim;
+            vertical-alignment: center;
+        }
+        if root.more > 0: Text {
+            text: " +" + root.more;
+            font-size: 18px;
+            font-weight: 700;
+            color: Skin.new;
+            vertical-alignment: center;
+        }
+        if root.count > 0: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: number.preferred-width + 18px;
+                height: 24px;
+                border-radius: 12px;
+                background: Skin.new;
+                number := Text {
+                    text: root.count;
+                    font-size: 16px;
+                    font-weight: 700;
+                    color: Skin.on-new;
+                }
+            }
+        }
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+    }
+}
+
+export component Nav inherits Rectangle {
+    in property <string> section;
+    in property <int> updates;
+    in property <int> mods;
+    in property <int> listed;
+    callback go(string);
+    property <[{id: string, name: string}]> items: [
+        { id: "home", name: Tr.s("Главная", "Home") },
+        { id: "mods", name: Tr.s("Мои моды", "My mods") },
+        { id: "catalog", name: Tr.s("Каталог", "Catalog") },
+        { id: "russian", name: Tr.s("Русификатор", "Russian") },
+        { id: "settings", name: Tr.s("Настройки", "Settings") },
+    ];
+    public function pick(i: int) { root.go(root.items[i].id); }
+    callback play();
+    callback language(bool);
+    background: Skin.shade;
+    Rectangle {
+        x: root.width;
+        width: 10px;
+        background: @linear-gradient(90deg, #00000070 0%, #00000000 100%);
+    }
+    VerticalLayout {
+        padding: 18px;
+        spacing: 6px;
+        for i in root.items: Item {
+            text: i.name;
+            count: i.id == "home" ? root.updates : 0;
+            total: i.id == "mods" ? root.mods : i.id == "catalog" ? root.listed : 0;
+            more: i.id == "mods" ? root.updates : 0;
+            selected: root.section == i.id;
+            clicked => { root.go(i.id); }
+        }
+        Rectangle { vertical-stretch: 1; }
+        HorizontalLayout {
+            alignment: start;
+            height: 38px;
+            padding-left: 8px;
+            spacing: 14px;
+            for l in [{ name: "Русский", ru: true }, { name: "English", ru: false }]: Link {
+                text: l.name;
+                font-size: 17px;
+                quiet: true;
+                selected: Tr.ru == l.ru;
+                clicked => { root.language(l.ru); }
+            }
+        }
+        if root.section != "home": Button {
+            large: true;
+            width: root.width - 36px;
+            height: 54px;
+            font-size: 27px;
+            font-family: Skin.title-font;
+            text: Tr.s("Играть", "Play");
+            clicked => { root.play(); }
+        }
+    }
+}

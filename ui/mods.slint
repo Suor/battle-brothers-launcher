@@ -1,0 +1,227 @@
+import { Act, Owned } from "types.slint";
+import { Skin, Tr } from "theme.slint";
+import { Button, Field, Link, Scroll } from "widgets.slint";
+import { ActView, ArtView, Jobs } from "mod.slint";
+
+component OwnedView inherits Rectangle {
+    in property <Owned> mod;
+    property <bool> narrow: root.width < 700px;
+    // Of one to update it is on the mod's page: here a second click would hit it.
+    property <bool> removable: root.mod.index >= 0 && root.mod.act == Act.there
+        && root.mod.switch == "";
+    // Its progress takes more than the button.
+    property <bool> busy: root.mod.act == Act.busy || root.mod.act == Act.waits;
+    height: 62px;
+    background: area.has-hover ? Skin.hover : transparent;
+    area := TouchArea {
+        enabled: root.mod.index >= 0;
+        mouse-cursor: self.enabled ? pointer : default;
+        clicked => { Jobs.open(root.mod.index); }
+    }
+    HorizontalLayout {
+        padding: 6px;
+        spacing: 16px;
+        if root.mod.index >= 0: ArtView {
+            width: 100px;
+            art: root.mod.art;
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Text {
+                text: root.mod.name;
+                font-family: root.mod.index >= 0 ? Skin.title-font : "";
+                font-size: 18px;
+                color: Skin.text;
+                overflow: elide;
+            }
+            if root.mod.note != "" && root.mod.trouble == "": Text {
+                text: root.mod.note;
+                font-size: 15px;
+                color: root.mod.warns ? Skin.warn : Skin.dim;
+                overflow: elide;
+            }
+            if root.mod.trouble != "": Text {
+                text: root.mod.trouble;
+                font-size: 16px;
+                color: Skin.danger;
+                overflow: elide;
+            }
+        }
+        Text {
+            width: 70px;
+            text: root.mod.version;
+            color: Skin.dim;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if !root.narrow: Text {
+            width: root.busy ? 50px : 100px;
+            text: root.busy ? "" : root.mod.newer;
+            color: Skin.new;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Rectangle {
+            width: root.busy ? 180px : 130px;
+            if root.removable && (area.has-hover || remove.has-hover): Link {
+                text: Tr.s("Удалить", "Remove");
+                quiet: true;
+            }
+            remove := TouchArea {
+                enabled: root.removable;
+                mouse-cursor: pointer;
+                clicked => { Jobs.remove(root.mod.index); }
+            }
+            if root.mod.switch != "" && root.mod.act == Act.there: Button {
+                x: parent.width - self.width;
+                text: root.mod.switch;
+                clicked => { Jobs.switch(root.mod.id); }
+            }
+            if root.mod.gone != "" && !root.busy: Button {
+                x: parent.width - self.width;
+                text: Tr.s("Вернуть", "Restore");
+                clicked => { Jobs.restore(root.mod.gone); }
+            }
+            if root.mod.index >= 0 && root.mod.act != Act.there
+                && (root.mod.gone == "" || root.busy): ActView {
+                width: 100%;
+                height: 100%;
+                index: root.mod.index;
+                act: root.mod.act;
+            }
+        }
+    }
+}
+
+component Folded inherits VerticalLayout {
+    in property <string> title;
+    in property <[Owned]> mods;
+    // What a search finds isn't kept folded.
+    in property <bool> searched;
+    in-out property <bool> opened;
+    property <bool> open: root.opened || root.searched;
+    if root.mods.length > 0: Link {
+        height: 48px;
+        text: (root.open ? "▼  " : "►  ") + root.title + ": " + root.mods.length;
+        quiet: true;
+        clicked => { root.opened = !root.opened; }
+    }
+    for m in root.open ? root.mods : []: OwnedView {
+        mod: m;
+    }
+}
+
+export component ModsView inherits Rectangle {
+    in property <[Owned]> mods;
+    in property <[Owned]> libraries;
+    in property <[Owned]> strangers;
+    in property <[Owned]> gone;
+    in property <string> nothing;
+    // The way out of having nothing, "" for none.
+    in property <string> way;
+    in property <string> way-name;
+    callback answer(string);
+    in property <bool> outdated;
+    // The button to have all in the language of the game, "" for none.
+    in property <string> switch-all;
+    in-out property <string> query <=> search.text;
+    property <bool> narrow: root.width < 860px;
+    callback edited();
+    callback left();
+    callback update-all();
+    public function find() { search.take(); }
+    public function key(text: string) -> bool { return scroll.key(text); }
+    HorizontalLayout {
+        x: 32px;
+        y: 20px;
+        width: root.width - 64px;
+        height: 44px;
+        spacing: root.narrow ? 12px : 20px;
+        Rectangle { horizontal-stretch: 1; }
+        if root.switch-all != "": VerticalLayout {
+            alignment: center;
+            Button {
+                large: !root.narrow;
+                text: root.switch-all;
+                clicked => { root.answer("switch all"); }
+            }
+        }
+        if root.outdated: VerticalLayout {
+            alignment: center;
+            Button {
+                large: !root.narrow;
+                text: Tr.s("Обновить всё", "Update all");
+                clicked => { root.update-all(); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            search := Field {
+                width: root.narrow ? 150px : root.width < 1200px ? 220px : 300px;
+                hint: Tr.s("Найти", "Search") + (root.narrow ? "" : " (Ctrl+F)");
+                edited => { root.edited(); }
+                left => { root.left(); }
+            }
+        }
+    }
+    Image {
+        x: 32px;
+        y: 84px;
+        width: root.width - 64px;
+        height: root.height - 84px - 20px;
+        source: Skin.panel;
+    }
+    scroll := Scroll {
+        x: 46px;
+        y: 98px;
+        width: root.width - 92px;
+        height: root.height - 98px - 34px;
+        content: body.preferred-height;
+        body := VerticalLayout {
+            y: 0;
+            width: scroll.inner;
+            height: self.preferred-height;
+            alignment: start;
+            for m in root.mods: OwnedView {
+                mod: m;
+            }
+            Folded {
+                title: Tr.s("Удалённые и заменённые", "Removed and replaced");
+                mods: root.gone;
+                searched: root.query != "";
+                opened: true;
+            }
+            Folded {
+                title: Tr.s("Библиотеки", "Libraries");
+                mods: root.libraries;
+                searched: root.query != "";
+            }
+            Folded {
+                title: Tr.s("Нет в каталоге", "Not in the catalog");
+                mods: root.strangers;
+                searched: root.query != "";
+            }
+        }
+    }
+    if root.nothing != "": VerticalLayout {
+        width: root.width - 120px;
+        height: self.preferred-height;
+        spacing: 16px;
+        Text {
+            horizontal-alignment: center;
+            wrap: word-wrap;
+            text: root.nothing;
+            font-size: 20px;
+            color: Skin.dim;
+        }
+        if root.way != "": HorizontalLayout {
+            alignment: center;
+            Button {
+                large: true;
+                text: root.way-name;
+                clicked => { root.answer(root.way); }
+            }
+        }
+    }
+}

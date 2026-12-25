@@ -1,0 +1,91 @@
+import { Act, Part } from "types.slint";
+import { Skin, Tr } from "theme.slint";
+import { Button, Framed, Scroll } from "widgets.slint";
+import { Jobs, ProgressView } from "mod.slint";
+
+export component PartView inherits Framed {
+    in property <Part> part;
+    callback answer(string);
+    property <bool> busy: root.part.act == Act.busy || root.part.act == Act.waits;
+    alarm: root.part.bad;
+    HorizontalLayout {
+        padding: 22px;
+        spacing: 24px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 5px;
+            Text {
+                text: root.part.name;
+                font-family: Skin.title-font;
+                font-size: 22px;
+                color: Skin.bright;
+            }
+            Text {
+                text: root.part.text;
+                color: Skin.text;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.part.state;
+                color: root.part.bad ? Skin.danger
+                    : root.part.act == Act.there ? Skin.good : Skin.dim;
+                wrap: word-wrap;
+            }
+        }
+        if root.busy: ProgressView {
+            act: root.part.act;
+            text: root.part.id == "engine" ? Jobs.engine-text : Jobs.text;
+            progress: root.part.id == "engine" ? Jobs.engine-progress : Jobs.progress;
+            cancel => { root.answer("cancel " + root.part.id); }
+        }
+        if !root.busy && root.part.removable: VerticalLayout {
+            alignment: center;
+            Button {
+                width: 168px;
+                text: Tr.s("Удалить", "Remove");
+                clicked => { root.answer("remove part " + root.part.id); }
+            }
+        }
+        if !root.busy && root.part.button != "": VerticalLayout {
+            alignment: center;
+            Button {
+                width: 168px;
+                text: root.part.button;
+                clicked => { root.answer("part " + root.part.id); }
+            }
+        }
+    }
+}
+
+export component RussianView inherits Rectangle {
+    in property <[Part]> parts;
+    // Of the whole translation.
+    in property <string> told;
+    callback answer(string);
+    public function key(text: string) -> bool { return scroll.key(text); }
+    scroll := Scroll {
+        x: 32px;
+        width: root.width - 46px;
+        height: root.height;
+        content: body.preferred-height;
+        body := VerticalLayout {
+            y: 0;
+            width: scroll.inner;
+            height: self.preferred-height;
+            alignment: start;
+            spacing: 14px;
+            padding-top: 18px;
+            padding-bottom: 18px;
+            Text {
+                text: root.told;
+                color: Skin.text;
+                wrap: word-wrap;
+            }
+            for p in root.parts: PartView {
+                part: p;
+                answer(id) => { root.answer(id); }
+            }
+        }
+    }
+}

@@ -1,0 +1,391 @@
+import { Act, Art, Block, Card, HeldBack, Look, Mark, Notice, Owned, Page, Part, Row,
+    Shot, Tab, Update }
+    from "types.slint";
+import { Pics, Skin, Tr } from "theme.slint";
+import { Button, Dialog, Link, Shadow } from "widgets.slint";
+import { Jobs } from "mod.slint";
+import { Nav } from "nav.slint";
+import { HomeView } from "home.slint";
+import { ModsView } from "mods.slint";
+import { TitleBar } from "title.slint";
+import { CatalogView } from "catalog.slint";
+import { PageView } from "page.slint";
+import { RussianView } from "russian.slint";
+import { SettingsView } from "settings.slint";
+import { Viewer } from "viewer.slint";
+
+export { Act, Art, Block, Card, HeldBack, Jobs, Look, Mark, Notice, Owned, Page, Part, Pics,
+    Row, Shot, Skin, Tab, Tr, Update }
+
+export component Launcher inherits Window {
+    // "home", "mods", "catalog", "russian" or "settings"
+    in property <string> section: "home";
+    in property <bool> page-open;
+    in property <Page> page;
+    in property <[Notice]> notices;
+    in property <[string]> summary;
+    in property <[Owned]> owned;
+    in property <[Owned]> libraries;
+    in property <[Owned]> strangers;
+    in property <[Owned]> gone;
+    in property <string> switch-all;
+    in property <string> no-owned;
+    // The id for `answer` and the button.
+    in property <string> no-owned-way;
+    in property <string> no-owned-button;
+    in property <[Update]> updates;
+    in property <[Part]> parts;
+    in property <string> translation;
+    in property <[Row]> rows;
+    // Mods in the whole catalog and in the game but libraries, whatever is searched for.
+    in property <int> listed;
+    in property <int> installed;
+    in property <[Tab]> tabs;
+    in property <string> tab;
+    in property <[Tab]> orders;
+    in property <string> order;
+    callback pick-order(string);
+    in property <[Tab]> bases;
+    in property <string> base;
+    callback pick-base(string);
+    // How many cards there are, and whether of mods in the game too.
+    in property <int> found;
+    in property <bool> shows-there;
+    in property <int> there;
+    callback switch-there();
+    in property <string> no-cards;
+    in property <bool> failed;
+    // What went wrong with the last thing done.
+    in property <string> trouble;
+    in property <bool> can-try-again;
+    callback try-again();
+    in-out property <string> query <=> catalog.query;
+    in-out property <string> owned-query <=> mods.query;
+    out property <int> columns: catalog.columns;
+    // What stands against a mod asked for, and whether to go on.
+    in property <string> doubt-title;
+    in property <[string]> doubts;
+    in property <string> doubt-go;
+    in-out property <string> settings-catalog <=> settings.catalog;
+    in-out property <string> settings-game <=> settings.game;
+    in property <[string]> settings-games;
+    in property <string> settings-kept;
+    in property <string> settings-cache;
+    callback purge();
+    in property <string> settings-trouble;
+    in property <string> settings-build;
+    in property <string> settings-report;
+    in property <bool> dev;
+    in property <Part> engine;
+    callback set-dev(bool);
+    in property <string> settings-ours;
+    in property <[Look]> settings-looks;
+    in property <[Look]> settings-kinds;
+    callback wear(string);
+    callback pick-buttons(string);
+    callback pick-choice(string);
+    callback open-kept();
+    in-out property <int> viewed: -1;
+
+    callback go(string);
+    callback back();
+    callback forward();
+    callback play();
+    callback language(bool);
+    callback pick-tab(string);
+    callback search-edited();
+    callback regroup();
+    callback answer(string);
+    callback update-all();
+    callback retry();
+    callback forget-trouble();
+    callback doubt-answered(bool);
+    callback browse();
+    callback leave();
+    callback save-settings();
+
+    public function page-opened() {
+        page-view.to-top();
+        // Else the search it was found by would take the keys.
+        keys.focus();
+    }
+    public function list-to-top() { catalog.to-top(); }
+    public function take-keys() {
+        if (root.doubts.length > 0) { doubt.take(); } else { keys.focus(); }
+    }
+    changed columns => { root.regroup(); }
+
+    forward-focus: keys;
+    title: Tr.s("Моды Battle Brothers", "Battle Brothers mods");
+    icon: Skin.icon;
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    min-width: 860px;
+    min-height: 598px;
+    no-frame: true;
+    resize-border-width: root.maximized ? 0px : 6px;
+    property <length> top: title-bar.height;
+    background: Skin.card;
+    default-font-family: "FreeUniversal";
+    default-font-size: 18px;
+
+    Image {
+        x: 0;
+        y: 0;
+        width: 100%;
+        height: 100%;
+        source: Pics.boards(Skin.id, round(root.width / 1phx), round(root.height / 1phx));
+        image-fit: fill;
+    }
+    title-bar := TitleBar {
+        y: 0;
+        height: 38px;
+        minimized <=> root.minimized;
+        maximized <=> root.maximized;
+        close => { root.leave(); }
+    }
+    keys := FocusScope {
+        y: root.top;
+        height: root.height - root.top;
+        key-pressed(e) => {
+            if (root.viewed >= 0) {
+                return viewer.key(e.text) ? accept : reject;
+            }
+            if (e.text == Key.Escape && root.page-open) {
+                root.back();
+                return accept;
+            }
+            if ((e.modifiers.control || e.modifiers.alt) && e.text == Key.LeftArrow) {
+                root.back();
+                return accept;
+            }
+            if ((e.modifiers.control || e.modifiers.alt) && e.text == Key.RightArrow) {
+                root.forward();
+                return accept;
+            }
+            if (e.modifiers.control && (e.text == "f" || e.text == "а")) {
+                if (root.section == "mods" && !root.page-open) {
+                    mods.find();
+                } else {
+                    root.go("catalog");
+                    catalog.find();
+                }
+                return accept;
+            }
+            if (!e.modifiers.control && !e.modifiers.alt && !e.modifiers.meta
+                && e.text >= "1" && e.text <= "5") {
+                nav.pick(e.text.to-float() - 1);
+                return accept;
+            }
+            if (root.page-open) {
+                return page-view.key(e.text) ? accept : reject;
+            }
+            if (root.section == "home") {
+                return home.key(e.text) ? accept : reject;
+            }
+            if (root.section == "mods") {
+                return mods.key(e.text) ? accept : reject;
+            }
+            if (root.section == "catalog") {
+                return catalog.key(e.text) ? accept : reject;
+            }
+            if (root.section == "russian") {
+                return russian.key(e.text) ? accept : reject;
+            }
+            if (root.section == "settings") {
+                return settings.key(e.text) ? accept : reject;
+            }
+            return reject;
+        }
+        nav := Nav {
+            x: 0;
+            width: 250px;
+            section: root.section;
+            updates: root.updates.length;
+            mods: root.installed;
+            listed: root.listed;
+            go(s) => {
+                // Else a search left behind would take the keys.
+                keys.focus();
+                root.go(s);
+            }
+            play => { root.play(); }
+            language(ru) => { root.language(ru); }
+        }
+        place := Rectangle {
+            x: nav.width;
+            width: root.width - nav.width;
+            if root.section != "home" && !root.page-open: Rectangle {
+                y: 0;
+                height: 84px;
+                background: Skin.shade;
+                Shadow { y: parent.height; }
+            }
+            home := HomeView {
+                visible: root.section == "home" && !root.page-open;
+                notices: root.notices;
+                summary: root.summary;
+                updates: root.updates;
+                play => { root.play(); }
+                answer(id) => { root.answer(id); }
+                update-all => { root.update-all(); }
+            }
+            mods := ModsView {
+                visible: root.section == "mods" && !root.page-open;
+                mods: root.owned;
+                libraries: root.libraries;
+                strangers: root.strangers;
+                gone: root.gone;
+                switch-all: root.switch-all;
+                nothing: root.no-owned;
+                way: root.no-owned-way;
+                way-name: root.no-owned-button;
+                answer(id) => { root.answer(id); }
+                outdated: root.updates.length > 0;
+                update-all => { root.update-all(); }
+                edited => { root.search-edited(); }
+                left => { keys.focus(); }
+            }
+            catalog := CatalogView {
+                visible: root.section == "catalog" && !root.page-open;
+                rows: root.rows;
+                tabs: root.tabs;
+                tab: root.tab;
+                orders: root.orders;
+                order: root.order;
+                pick-order(id) => { root.pick-order(id); }
+                bases: root.bases;
+                base: root.base;
+                pick-base(id) => { root.pick-base(id); }
+                found: root.found;
+                shows-there: root.shows-there;
+                there: root.there;
+                switch-there => { root.switch-there(); }
+                nothing: root.no-cards;
+                failed: root.failed;
+                pick(id) => { root.pick-tab(id); }
+                edited => { root.search-edited(); }
+                left => { keys.focus(); }
+                retry => { root.retry(); }
+            }
+            russian := RussianView {
+                visible: root.section == "russian";
+                parts: root.parts;
+                told: root.translation;
+                answer(id) => { root.answer(id); }
+            }
+            settings := SettingsView {
+                visible: root.section == "settings";
+                games: root.settings-games;
+                kept: root.settings-kept;
+                cache: root.settings-cache;
+                purge => { root.purge(); }
+                trouble: root.settings-trouble;
+                build: root.settings-build;
+                report: root.settings-report;
+                dev: root.dev;
+                engine: root.engine;
+                set-dev(dev) => { root.set-dev(dev); }
+                answer(id) => { root.answer(id); }
+                ours: root.settings-ours;
+                looks: root.settings-looks;
+                kinds: root.settings-kinds;
+                wear(id) => { root.wear(id); }
+                pick-buttons(id) => { root.pick-buttons(id); }
+                pick-choice(look) => { root.pick-choice(look); }
+                open-kept => { root.open-kept(); }
+                browse => { root.browse(); }
+                save => { root.save-settings(); }
+            }
+            page-view := PageView {
+                visible: root.page-open;
+                page: root.page;
+                view(i) => {
+                    root.viewed = i;
+                    keys.focus();
+                }
+            }
+            if root.trouble != "": Rectangle {
+                y: parent.height - self.height;
+                height: told.preferred-height;
+                background: #3a1810f5;
+                told := HorizontalLayout {
+                    padding: 14px;
+                    padding-left: 32px;
+                    padding-right: 32px;
+                    spacing: 20px;
+                    Text {
+                        horizontal-stretch: 1;
+                        vertical-alignment: center;
+                        text: root.trouble;
+                        color: #ffc9b8;
+                        wrap: word-wrap;
+                    }
+                    if root.can-try-again: VerticalLayout {
+                        alignment: center;
+                        Button {
+                            text: Tr.s("Повторить", "Try again");
+                            clicked => { root.try-again(); }
+                        }
+                    }
+                    Link {
+                        text: "×";
+                        font-size: 24px;
+                        clicked => { root.forget-trouble(); }
+                    }
+                }
+            }
+        }
+    }
+    viewer := Viewer {
+        visible: root.viewed >= 0;
+        y: root.top;
+        width: 100%;
+        height: root.height - root.top;
+        shots: root.viewed >= 0 ? root.page.shots : [];
+        at <=> root.viewed;
+        close => { root.viewed = -1; }
+    }
+    doubt := Dialog {
+        visible: root.doubts.length > 0;
+        y: root.top;
+        width: 100%;
+        height: root.height - root.top;
+        title: root.doubt-title;
+        content: asked.preferred-height;
+        escaped => { root.doubt-answered(false); }
+        asked := VerticalLayout {
+            x: 0;
+            y: 0;
+            width: doubt.inner-width;
+            height: self.preferred-height;
+            alignment: start;
+            spacing: 10px;
+            for d in root.doubts: Text {
+                text: d;
+                color: Skin.text;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: end;
+                padding-top: 10px;
+                spacing: 10px;
+                Button {
+                    large: true;
+                    text: Tr.s("Отмена", "Cancel");
+                    clicked => { root.doubt-answered(false); }
+                }
+                Button {
+                    large: true;
+                    text: root.doubt-go;
+                    clicked => { root.doubt-answered(true); }
+                }
+            }
+        }
+    }
+    // The edge the system no longer draws.
+    if !root.maximized: Rectangle {
+        border-width: 1px;
+        border-color: #000000;
+    }
+}

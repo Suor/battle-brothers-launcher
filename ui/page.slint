@@ -1,0 +1,328 @@
+import { Act, Mark, Page, Shot, ShotRow } from "types.slint";
+import { Over, Skin, Tr } from "theme.slint";
+import { Button, Framed, Heading, Link, Scroll, SignView, Thumbnail } from "widgets.slint";
+import { ActView, ArtView, AuthorsView, Jobs, Words } from "mod.slint";
+
+component ShotView inherits Framed {
+    in property <Shot> shot;
+    callback clicked <=> area.clicked;
+    lit: area.has-hover;
+    Thumbnail {
+        x: 5px;
+        y: 5px;
+        width: parent.width - 10px;
+        height: parent.height - 10px;
+        file: root.shot.file;
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+    }
+}
+
+component ShotsView inherits VerticalLayout {
+    in property <Page> page;
+    callback view(int);
+    property <length> gap: 16px;
+    alignment: start;
+    spacing: root.gap;
+    for row in root.page.shot-rows: HorizontalLayout {
+        property <length> high: round((root.width - (row.shots.length - 1) * root.gap)
+            / row.shape / 1px) * 1px;
+        alignment: start;
+        spacing: root.gap;
+        for i in row.shots: ShotView {
+            property <Shot> it: root.page.shots[i];
+            width: floor(parent.high * it.width / it.height / 1px) * 1px;
+            height: parent.high;
+            shot: it;
+            clicked => { root.view(i); }
+        }
+    }
+}
+
+component MarkView inherits HorizontalLayout {
+    in property <Mark> mark;
+    spacing: 9px;
+    SignView { good: root.mark.good; }
+    if root.mark.id == "": Text {
+        text: root.mark.text;
+        color: Skin.text;
+        vertical-alignment: center;
+    }
+    if root.mark.id != "": Link {
+        text: root.mark.text;
+        clicked => { Jobs.follow(root.mark.id); }
+    }
+}
+
+// In which language it is there.
+component LanguageView inherits Text {
+    font-size: 17px;
+    color: Over.warn;
+    wrap: word-wrap;
+}
+
+component AboutView inherits HorizontalLayout {
+    in property <Page> page;
+    spacing: 24px;
+    AuthorsView { authors: root.page.authors; }
+    if root.page.github != "": Link {
+        text: "GitHub";
+        clicked => { Platform.open-url(root.page.github); }
+    }
+    if root.page.nexus != "": Link {
+        text: "Nexus";
+        clicked => { Platform.open-url(root.page.nexus); }
+    }
+}
+
+component PageButtons inherits HorizontalLayout {
+    in property <Page> page;
+    in property <bool> huge;
+    horizontal-stretch: 0;
+    alignment: end;
+    spacing: 16px;
+    if root.page.held.id != "" && root.page.act != Act.busy
+        && root.page.act != Act.waits: VerticalLayout {
+        alignment: center;
+        Button {
+            large: true;
+            huge: root.huge;
+            text: root.page.held.button;
+            clicked => { Jobs.switch(root.page.held.id); }
+        }
+    }
+    if root.page.act == Act.there || root.page.act == Act.update
+        || root.page.act == Act.repair: VerticalLayout {
+        alignment: center;
+        Button {
+            large: true;
+            huge: root.huge;
+            text: Tr.s("Удалить", "Remove");
+            clicked => { Jobs.remove(root.page.index); }
+        }
+    }
+    ActView {
+        index: root.page.index;
+        act: root.page.act;
+        version: root.page.version;
+        large: true;
+        huge: root.huge;
+    }
+}
+
+export component PageView inherits Rectangle {
+    in property <Page> page;
+    callback view(int);
+    public function to-top() { scroll.at = 0; }
+    public function key(text: string) -> bool { return scroll.key(text); }
+    property <bool> wide: root.width > 900px;
+    // The buttons are, and not under the text.
+    property <bool> beside: root.width > (root.page.held.id != "" ? 1500px
+        : root.page.act == Act.update ? 1300px : 900px);
+    property <length> hero: max(round(scroll.inner / 3.5 / 1px) * 1px,
+        title.preferred-height + 24px);
+    property <length> bar: 76px;
+    property <length> aside: root.wide ? round(root.width * 0.37 / 1px) * 1px : root.room;
+    property <length> room: scroll.inner - 46px;
+    // The name is on the banner, and nothing but the version is left to tell.
+    property <string> under: !root.page.art.titled ? root.page.original
+        : root.page.offered != "" ? Tr.s("Версия ", "Version ") + root.page.offered : "";
+    property <bool> has-text: root.page.blocks.length > 0;
+    background: Skin.page;
+    scroll := Scroll {
+        width: root.width;
+        height: root.height;
+        content: body.preferred-height;
+        body := VerticalLayout {
+            x: 0;
+            y: 0;
+            width: scroll.inner;
+            height: self.preferred-height;
+            alignment: start;
+            ArtView {
+                height: root.hero;
+                art: root.page.art;
+                wide: true;
+                Rectangle {
+                    y: parent.height - self.height;
+                    height: max(170px, title.preferred-height + 60px);
+                    background: @linear-gradient(180deg, #00000000 0%, #000000b8 55%,
+                        #000000e8 100%);
+                }
+                title := HorizontalLayout {
+                    y: parent.height - self.height;
+                    height: self.preferred-height;
+                    padding: 32px;
+                    padding-right: 14px;
+                    padding-top: 0;
+                    padding-bottom: 20px;
+                    spacing: 30px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: end;
+                        spacing: 4px;
+                        if !root.page.art.titled: HorizontalLayout {
+                            alignment: start;
+                            spacing: 14px;
+                            Heading {
+                                text: root.page.name;
+                                font-size: root.wide ? 40px : 30px;
+                                color: Over.bright;
+                                wrap: word-wrap;
+                            }
+                            Text {
+                                text: root.page.offered;
+                                font-size: root.wide ? 21px : 18px;
+                                color: Over.dim;
+                                vertical-alignment: bottom;
+                            }
+                        }
+                        if root.under != "": Text {
+                            text: root.under;
+                            font-size: 17px;
+                            color: Over.dim;
+                            wrap: word-wrap;
+                        }
+                        Text {
+                            text: root.page.summary;
+                            font-size: root.wide ? 21px : 18px;
+                            color: #ece2cd;
+                            wrap: word-wrap;
+                        }
+                        if !root.beside: HorizontalLayout {
+                            alignment: start;
+                            padding-top: 10px;
+                            PageButtons {
+                                page: root.page;
+                                huge: root.wide;
+                            }
+                        }
+                        if !root.beside && root.page.held.text != "": LanguageView {
+                            text: root.page.held.text;
+                        }
+                    }
+                    if root.beside: VerticalLayout {
+                        alignment: end;
+                        spacing: 8px;
+                        PageButtons {
+                            page: root.page;
+                            huge: true;
+                        }
+                        if root.page.held.text != "": LanguageView {
+                            horizontal-alignment: right;
+                            text: root.page.held.text;
+                        }
+                    }
+                }
+            }
+            HorizontalLayout {
+                padding: 16px;
+                padding-left: 32px;
+                padding-right: 14px;
+                spacing: 24px;
+                if root.page.marks.length > 0: FlexboxLayout {
+                    horizontal-stretch: 1;
+                    spacing-horizontal: 28px;
+                    spacing-vertical: 4px;
+                    for m in root.page.marks: MarkView { mark: m; }
+                }
+                if root.page.marks.length == 0: Rectangle { horizontal-stretch: 1; }
+                if root.wide: AboutView {
+                    page: root.page;
+                }
+            }
+            if !root.wide: HorizontalLayout {
+                alignment: start;
+                padding-left: 32px;
+                padding-bottom: 14px;
+                AboutView {
+                    page: root.page;
+                }
+            }
+            if root.page.broken != "": VerticalLayout {
+                padding: 32px;
+                padding-right: 14px;
+                padding-top: 22px;
+                padding-bottom: 0;
+                Text {
+                    text: root.page.broken;
+                    font-size: 19px;
+                    color: Skin.danger;
+                    wrap: word-wrap;
+                }
+            }
+            if root.has-text: HorizontalLayout {
+                padding: 32px;
+                padding-right: 14px;
+                padding-top: 22px;
+                spacing: 40px;
+                VerticalLayout {
+                    width: root.wide && root.page.shots.length > 0
+                        ? root.room - root.aside - 40px : min(root.room, 860px);
+                    alignment: start;
+                    spacing: 20px;
+                    Words {
+                        blocks: root.page.blocks;
+                    }
+                    if !root.wide: ShotsView {
+                        page: root.page;
+                        view(i) => { root.view(i); }
+                    }
+                }
+                if root.wide && root.page.shots.length > 0: ShotsView {
+                    width: root.aside;
+                    page: root.page;
+                    view(i) => { root.view(i); }
+                }
+            }
+            if !root.has-text: VerticalLayout {
+                padding: 32px;
+                padding-right: 14px;
+                padding-top: 22px;
+                ShotsView {
+                    width: root.room;
+                    page: root.page;
+                    view(i) => { root.view(i); }
+                }
+            }
+        }
+    }
+    // What is left of the banner when it is scrolled away.
+    if -scroll.at > root.hero - root.bar: Rectangle {
+        x: 0;
+        y: 0;
+        width: scroll.inner;
+        height: root.bar;
+        background: #1a130c;
+        TouchArea { }
+        ArtView {
+            art: root.page.art;
+            wide: true;
+        }
+        Rectangle {
+            background: #000000a8;
+        }
+        Rectangle {
+            y: parent.height - 1px;
+            height: 1px;
+            background: Skin.edge;
+        }
+        HorizontalLayout {
+            padding-left: 32px;
+            padding-right: 14px;
+            spacing: 24px;
+            Heading {
+                horizontal-stretch: 1;
+                text: root.page.name;
+                font-size: 29px;
+                color: Over.bright;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            PageButtons {
+                page: root.page;
+            }
+        }
+    }
+}

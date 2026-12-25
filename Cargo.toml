@@ -1,32 +1,56 @@
 [workspace]
-exclude = ["vendor"]
 
 [package]
 name = "bbm-launcher"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2024"
 publish = false
 
 [dependencies]
-gpui = { package = "gpui-pre", version = "=0.3.14" }
-gpui_platform = { package = "gpui-pre-platform", version = "=0.3.14", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
-image = { version = "0.25", default-features = false, features = ["png"] }
+flate2 = "1.1"
+image = { version = "0.25", default-features = false, features = [
+    "jpeg", "png", "webp",
+] }
+regex-lite = "0.1.9"
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.10"
+slint = { version = "~1.19", default-features = false, features = [
+    "std", "compat-1-2", "backend-winit", "renderer-software", "unstable-fontique-012",
+    "unstable-winit-030",
+] }
+ureq = { version = "3", default-features = false, features = [
+    "gzip", "rustls-no-provider", "rustls-webpki-roots",
+] }
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2"] }
 
-[patch.crates-io]
-gpui-pre = { path = "vendor/gpui-pre" }
-gpui-pre-wgpu = { path = "vendor/gpui-pre-wgpu" }
-gpui-pre-linux = { path = "vendor/gpui-pre-linux" }
-gpui-pre-windows = { path = "vendor/gpui-pre-windows" }
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation", "Win32_Globalization", "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+] }
+winreg = "0.56"
+
+[build-dependencies]
+slint-build = "1.19"
 
 [profile.dev]
 debug = "line-tables-only"
 
 [profile.dev.package."*"]
-opt-level = 2
+opt-level = 3
 debug = false
 
 [profile.release]
 strip = true
-lto = "thin"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+[profile.fast]
+inherits = "release"
+lto = "off"
+codegen-units = 16

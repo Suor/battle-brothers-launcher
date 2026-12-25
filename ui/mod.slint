@@ -1,0 +1,220 @@
+import { Act, Art, Block, HeldBack } from "types.slint";
+import { Over, Skin, Tr } from "theme.slint";
+import { Button, Link, Logo, Thumbnail } from "widgets.slint";
+
+// What is being done with mods and what the user wants to be.
+export global Jobs {
+    in property <string> text;
+    in property <float> progress;
+    // Of a new build of the launcher.
+    in property <string> renewal-text;
+    in property <float> renewal-progress;
+    in property <string> engine-text;
+    in property <float> engine-progress;
+    callback install(int);
+    callback remove(int);
+    callback restore(string);
+    callback switch(string);
+    callback cancel(int);
+    callback open(int);
+    // Shows the mods of the author.
+    callback by(string);
+    // Whether the link is to a mod, whose page it opens.
+    callback follow(string) -> bool;
+}
+
+// The version there, on a plate as high as the button.
+component InstalledView inherits Rectangle {
+    in property <string> version;
+    in property <bool> large;
+    in property <bool> huge;
+    property <length> size: root.huge ? 28px : root.large ? 22px : 18px;
+    width: signs.preferred-width;
+    height: root.huge ? 62px : root.large ? 44px : 32px;
+    Image {
+        width: 100%;
+        height: 100%;
+        source: Skin.plate;
+    }
+    signs := HorizontalLayout {
+        padding-left: root.size - 2px;
+        padding-right: root.size - 2px;
+        spacing: root.size * 0.5;
+        VerticalLayout {
+            alignment: center;
+            // Fonts of Windows 7 have no tick; this one is like the game's golden cross.
+            Path {
+                width: root.size * 0.95;
+                height: root.size * 0.8;
+                viewbox-width: 19;
+                viewbox-height: 16;
+                commands: "M 1 9 L 4.5 5.5 L 7.5 8.5 L 15 1 L 18.5 4.5 L 7.5 15.5 Z";
+                fill: @linear-gradient(160deg, #ffd75a 0%, #d99a16 55%, #8f5c08 100%);
+                stroke: #2a1a05;
+                stroke-width: 1px;
+            }
+        }
+        Text {
+            text: root.version;
+            color: Over.bright;
+            font-size: root.size;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component Bar inherits Rectangle {
+    in property <float> part;
+    height: 6px;
+    border-radius: 3px;
+    background: Skin.trough;
+    Rectangle {
+        x: 0;
+        width: parent.width * clamp(root.part, 0, 1);
+        border-radius: 3px;
+        background: Skin.new;
+    }
+}
+
+// How the task goes or that it waits.
+export component ProgressView inherits VerticalLayout {
+    in property <Act> act;
+    in property <bool> large;
+    in property <string> text: Jobs.text;
+    in property <float> progress: Jobs.progress;
+    callback cancel();
+    alignment: center;
+    spacing: 5px;
+    width: root.large ? 250px : 180px;
+    HorizontalLayout {
+        spacing: 10px;
+        Text {
+            horizontal-stretch: 1;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            text: root.act == Act.waits ? Tr.s("Ждёт очереди", "Waiting") : root.text;
+            color: Skin.bright;
+            font-size: 17px;
+            overflow: elide;
+        }
+        Link {
+            text: "×";
+            font-size: 24px;
+            quiet: true;
+            clicked => { root.cancel(); }
+        }
+    }
+    Bar { part: root.act == Act.busy ? root.progress : 0; }
+}
+
+// The button of a mod, in its place the progress when it is pressed.
+export component ActView inherits HorizontalLayout {
+    in property <int> index;
+    in property <Act> act;
+    in property <string> version;
+    in property <bool> large;
+    in property <bool> huge;
+    alignment: end;
+    spacing: root.large ? 14px : 8px;
+    if root.act == Act.there
+        || (root.act == Act.update && root.version != ""): VerticalLayout {
+        alignment: center;
+        InstalledView {
+            version: root.version;
+            large: root.large;
+            huge: root.huge;
+        }
+    }
+    if root.act == Act.install || root.act == Act.update || root.act == Act.repair: VerticalLayout {
+        alignment: center;
+        Button {
+            large: root.large;
+            huge: root.huge;
+            text: root.act == Act.install ? Tr.s("Поставить", "Install")
+                : root.act == Act.update ? Tr.s("Обновить", "Update")
+                : Tr.s("Починить", "Repair");
+            clicked => { Jobs.install(root.index); }
+        }
+    }
+    if root.act == Act.busy || root.act == Act.waits: ProgressView {
+        act: root.act;
+        large: root.large || root.huge;
+        cancel => { Jobs.cancel(root.index); }
+    }
+}
+
+// The art over the whole width; on a wide place a picture only takes the right, being too small.
+export component AuthorsView inherits HorizontalLayout {
+    in property <[string]> authors;
+    // A picture is behind.
+    in property <bool> over;
+    in property <length> font-size: 17px;
+    alignment: start;
+    spacing: 5px;
+    for a[i] in root.authors: Link {
+        text: a + (i + 1 < root.authors.length ? "," : "");
+        font-size: root.font-size;
+        quiet: true;
+        over: root.over;
+        clicked => { Jobs.by(a); }
+    }
+}
+
+export component ArtView inherits Rectangle {
+    in property <Art> art;
+    in property <bool> wide;
+    property <bool> aside: root.wide && !root.art.is-banner;
+    background: Over.dark;
+    clip: true;
+    if root.art.file == "": Image {
+        width: 100%;
+        height: 100%;
+        source: Skin.wood;
+        image-fit: cover;
+    }
+    // In the middle of a small one, where no name is over it.
+    if root.art.file == "": Logo {
+        x: root.width < 200px ? (root.width - self.width) / 2 : root.width - self.width - 24px;
+        height: round(root.height * 0.88 / 1px) * 1px;
+        opacity: 0.5;
+    }
+    if root.art.file != "": Thumbnail {
+        x: root.aside ? round(root.width * 0.5 / 1px) * 1px : 0px;
+        width: root.width - self.x;
+        height: root.height;
+        file: root.art.file;
+    }
+    if root.art.file != "" && root.aside: Rectangle {
+        x: root.width * 0.5 - 1px;
+        width: root.width * 0.3;
+        background: @linear-gradient(90deg, Over.dark 0%, Over.dark.with-alpha(0) 100%);
+    }
+}
+
+export component Words inherits VerticalLayout {
+    in property <[Block]> blocks;
+    spacing: 8px;
+    alignment: start;
+    for b in root.blocks: HorizontalLayout {
+        padding-top: b.kind == "h" ? 12px : 0px;
+        if b.kind == "li": Text {
+            width: 24px;
+            text: "•";
+            color: Skin.dim;
+            vertical-alignment: TextVerticalAlignment.top;
+        }
+        StyledText {
+            text: b.text;
+            default-color: b.kind == "h" ? Skin.title : Skin.text;
+            default-font-family: b.kind == "h" ? Skin.title-font : "";
+            default-font-size: b.kind == "h" ? 23px : 19px;
+            link-color: Skin.new;
+            link-clicked(link) => {
+                if (!Jobs.follow(link)) {
+                    Platform.open-url(link);
+                }
+            }
+            horizontal-stretch: 1;
+        }
+    }
+}

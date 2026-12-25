@@ -1,0 +1,75 @@
+import { Update } from "types.slint";
+import { Skin, Tr } from "theme.slint";
+import { Framed, Link } from "widgets.slint";
+import { ActView, ArtView, Jobs, Words } from "mod.slint";
+
+export component UpdateView inherits Framed {
+    in property <Update> update;
+    property <bool> open;
+    property <bool> narrow: root.width < 700px;
+    lit: area.has-hover;
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { Jobs.open(root.update.index); }
+    }
+    VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+        HorizontalLayout {
+            height: 72px;
+            spacing: 16px;
+            ArtView {
+                width: root.narrow ? 120px : 180px;
+                art: root.update.art;
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 4px;
+                Text {
+                    text: root.update.name;
+                    font-family: Skin.title-font;
+                    font-size: 21px;
+                    color: Skin.bright;
+                    overflow: elide;
+                }
+                Text {
+                    text: root.update.versions;
+                    color: Skin.dim;
+                    overflow: elide;
+                }
+            }
+            ActView {
+                index: root.update.index;
+                act: root.update.act;
+                large: !root.narrow;
+            }
+        }
+        for warning in root.update.warnings: Text {
+            text: warning;
+            wrap: word-wrap;
+            font-size: 18px;
+            color: Skin.warn;
+        }
+        if root.update.along != "": Text {
+            text: root.update.along;
+            wrap: word-wrap;
+            font-size: 18px;
+            color: Skin.dim;
+        }
+        if root.update.changes.length > 0: Words {
+            blocks: root.update.changes;
+        }
+        if root.open && root.update.more.length > 0: Words {
+            blocks: root.update.more;
+        }
+        if root.update.more.length > 0: HorizontalLayout {
+            alignment: start;
+            Link {
+                text: root.open ? Tr.s("Свернуть", "Show less")
+                    : Tr.s("Показать все изменения", "Show all the changes");
+                clicked => { root.open = !root.open; }
+            }
+        }
+    }
+}

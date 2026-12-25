@@ -1,0 +1,288 @@
+import { Act, Card, Row, Tab } from "types.slint";
+import { Over, Pics, Skin, Tr } from "theme.slint";
+import { Button, Check, Count, Field, Framed, Link, Option, Scroll, SignView } from "widgets.slint";
+import { ActView, ArtView, AuthorsView, Jobs } from "mod.slint";
+
+component CardView inherits Framed {
+    in property <Card> card;
+    in property <length> banner;
+    lit: area.has-hover;
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { Jobs.open(root.card.index); }
+    }
+    VerticalLayout {
+        padding: 5px;
+        ArtView {
+            height: root.banner;
+            art: root.card.art;
+            Rectangle {
+                y: parent.height - self.height;
+                height: title.preferred-height + (root.card.art.titled ? 12px : 40px);
+                background: @linear-gradient(180deg, #00000000 0%, #000000c8 50%, #000000e0 100%);
+            }
+            if root.card.mark != "": Rectangle {
+                x: parent.width - self.width - 9px;
+                y: 9px;
+                width: said.preferred-width;
+                height: 28px;
+                border-radius: 4px;
+                background: #000000b8;
+                said := HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    spacing: 7px;
+                    if root.card.mark-kind != "unknown": SignView {
+                        good: root.card.mark-kind == "good";
+                        over: true;
+                    }
+                    Text {
+                        text: root.card.mark;
+                        font-size: 15px;
+                        color: root.card.mark-kind == "unknown" ? Over.dim : Over.text;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+            title := HorizontalLayout {
+                y: parent.height - self.height;
+                height: self.preferred-height;
+                padding-left: 15px;
+                padding-right: 9px;
+                padding-bottom: 7px;
+                spacing: 12px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: end;
+                    if !root.card.art.titled: Text {
+                        text: root.card.name;
+                        font-family: Skin.title-font;
+                        font-size: 22px;
+                        color: Over.bright;
+                        wrap: word-wrap;
+                    }
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 10px;
+                        if root.card.date != "": Text {
+                            text: root.card.date;
+                            font-size: 16px;
+                            color: Over.dim;
+                        }
+                        AuthorsView {
+                            authors: root.card.authors;
+                            font-size: 16px;
+                            over: true;
+                        }
+                    }
+                }
+                VerticalLayout {
+                    alignment: end;
+                    ActView {
+                        index: root.card.index;
+                        act: root.card.act;
+                        version: root.card.version;
+                    }
+                }
+            }
+        }
+        VerticalLayout {
+            padding: 15px;
+            padding-top: 9px;
+            padding-bottom: 11px;
+            alignment: start;
+            Text {
+                font-size: 17px;
+                text: root.card.summary;
+                color: root.card.broken ? Skin.danger : Skin.text;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+component ChoiceView inherits HorizontalLayout {
+    in property <[Tab]> tabs;
+    in property <string> tab;
+    callback pick(string);
+    alignment: start;
+    spacing: Skin.choice == "buttons" ? -1px : 16px;
+    height: 34px;
+    for t in root.tabs: Option {
+        text: t.name;
+        selected: t.id == root.tab;
+        clicked => { root.pick(t.id); }
+    }
+}
+
+component FilterView inherits HorizontalLayout {
+    in property <bool> shows-there;
+    // How many of those found are installed.
+    in property <int> there;
+    in property <[Tab]> bases;
+    in property <string> base;
+    callback switch-there();
+    callback pick-base(string);
+    alignment: start;
+    spacing: 28px;
+    Check {
+        title: Tr.s("Установленные", "Installed");
+        number: root.there;
+        checked: root.shows-there;
+        clicked => { root.switch-there(); }
+    }
+    ChoiceView {
+        tabs: root.bases;
+        tab: root.base;
+        pick(id) => { root.pick-base(id); }
+    }
+}
+
+export component CatalogView inherits Rectangle {
+    in property <[Row]> rows;
+    in property <[Tab]> tabs;
+    in property <string> tab;
+    in property <[Tab]> orders;
+    in property <string> order;
+    callback pick-order(string);
+    in property <[Tab]> bases;
+    in property <string> base;
+    callback pick-base(string);
+    // In place of the cards when there are none.
+    in property <string> nothing;
+    in property <bool> failed;
+    in-out property <string> query <=> search.text;
+    property <bool> narrow: root.width < 860px;
+    out property <int> columns: root.narrow ? 1 : root.width < 1500px ? 2 : 3;
+    callback pick(string);
+    callback edited();
+    callback left();
+    callback retry();
+    in property <int> found;
+    in property <bool> shows-there;
+    // How many of those found are installed.
+    in property <int> there;
+    callback switch-there();
+    // Both rows of choices don't fit in one.
+    property <bool> stacked: root.width < 1200px;
+    public function key(text: string) -> bool { return scroll.key(text); }
+    public function to-top() { scroll.at = 0; }
+    public function find() { search.take(); }
+    property <length> gap: 20px;
+    property <length> cell: floor((scroll.inner - (root.columns - 1) * root.gap)
+        / root.columns / 1px) * 1px;
+    // Of the banners' shape.
+    property <length> banner: round(root.cell / 3.5 / 1px) * 1px;
+    // Of the picture within the card's frame.
+    property <float> art-width: round((root.cell - 10px) / 1phx);
+    changed art-width => { Pics.prepare(root.art-width, round(root.banner / 1phx)); }
+
+    HorizontalLayout {
+        x: 32px;
+        y: 20px;
+        width: root.width - 64px;
+        height: 44px;
+        spacing: root.narrow ? 12px : 24px;
+        for t in root.tabs: HorizontalLayout {
+            spacing: 6px;
+            Link {
+                text: t.name;
+                quiet: true;
+                font-family: Skin.title-font;
+                font-size: root.narrow ? 14px : 17px;
+                selected: t.id == root.tab;
+                clicked => { root.pick(t.id); }
+            }
+            if !root.narrow: Text {
+                text: t.count;
+                color: Skin.dim;
+                font-size: 15px;
+                vertical-alignment: center;
+            }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        search := Field {
+            width: root.narrow ? 100px : min(root.width * 0.26, 420px);
+            hint: Tr.s("Найти", "Search") + (root.narrow ? "" : " (Ctrl+F)");
+            edited => { root.edited(); }
+            left => { root.left(); }
+        }
+    }
+    scroll := Scroll {
+        x: 32px;
+        y: 84px;
+        width: root.width - 46px;
+        height: root.height - 84px;
+        content: rows.preferred-height;
+        rows := VerticalLayout {
+            y: 0;
+            width: scroll.inner;
+            height: self.preferred-height;
+            alignment: start;
+            spacing: root.gap;
+            padding-top: 0px;
+            padding-bottom: 16px;
+            VerticalLayout {
+                spacing: 4px;
+                HorizontalLayout {
+                    spacing: 28px;
+                    Count {
+                        title: Tr.s("Модов", "Mods");
+                        number: root.found;
+                    }
+                    ChoiceView {
+                        tabs: root.orders;
+                        tab: root.order;
+                        pick(id) => { root.pick-order(id); }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    if !root.stacked: FilterView {
+                        shows-there: root.shows-there;
+                        there: root.there;
+                        bases: root.bases;
+                        base: root.base;
+                        switch-there => { root.switch-there(); }
+                        pick-base(id) => { root.pick-base(id); }
+                    }
+                }
+                if root.stacked: FilterView {
+                    shows-there: root.shows-there;
+                    there: root.there;
+                    bases: root.bases;
+                    base: root.base;
+                    switch-there => { root.switch-there(); }
+                    pick-base(id) => { root.pick-base(id); }
+                }
+            }
+            for row in root.rows: HorizontalLayout {
+                alignment: start;
+                spacing: root.gap;
+                for card in row.cards: CardView {
+                    width: root.cell;
+                    banner: root.banner;
+                    card: card;
+                }
+            }
+        }
+    }
+    if root.nothing != "": VerticalLayout {
+        width: root.width - 120px;
+        height: self.preferred-height;
+        spacing: 16px;
+        Text {
+            horizontal-alignment: center;
+            wrap: word-wrap;
+            text: root.nothing;
+            font-size: 20px;
+            color: root.failed ? Skin.danger : Skin.dim;
+        }
+        if root.failed: HorizontalLayout {
+            alignment: center;
+            Button {
+                large: true;
+                text: Tr.s("Повторить", "Try again");
+                clicked => { root.retry(); }
+            }
+        }
+    }
+}

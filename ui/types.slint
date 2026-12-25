@@ -1,0 +1,175 @@
+// What can be done with a mod now.
+export enum Act { none, install, update, repair, there, busy, waits }
+
+// A banner or a picture to stand for it; no file: none of them.
+export struct Art {
+    file: string,
+    is-banner: bool,
+    // The mod's name is drawn on it.
+    titled: bool,
+}
+
+export struct Card {
+    index: int,
+    name: string,
+    // When they are in this order.
+    date: string,
+    authors: [string],
+    summary: string,
+    broken: bool,
+    art: Art,
+    act: Act,
+    // The one there, with a star when modified.
+    version: string,
+    // How it is with the large mod played, "good", "bad" or "unknown".
+    mark: string,
+    mark-kind: string,
+}
+
+export struct Row {
+    cards: [Card],
+}
+
+export struct Owned {
+    // Not a mod of the catalog: -1.
+    index: int,
+    id: string,
+    name: string,
+    version: string,
+    newer: string,
+    // That it is modified or waits for a translation.
+    note: string,
+    // The note is of something to think of.
+    warns: bool,
+    trouble: string,
+    // Id of one removed, to put it back.
+    gone: string,
+    // The button to have it in the other language, "" for none.
+    switch: string,
+    art: Art,
+    act: Act,
+}
+
+// "h", "p" or "li"
+export struct Block {
+    kind: string,
+    text: styled-text,
+}
+
+export struct Update {
+    index: int,
+    name: string,
+    versions: string,
+    // What else it changes, and what to think of before.
+    along: string,
+    warnings: [string],
+    art: Art,
+    act: Act,
+    changes: [Block],
+    // What of them is folded.
+    more: [Block],
+}
+
+export struct Shot {
+    file: string,
+    width: float,
+    height: float,
+}
+
+// Pictures side by side, each whole.
+export struct ShotRow {
+    shots: [int],
+    // How many times wider than high they are together, or would be with what the row lacks.
+    shape: float,
+}
+
+// Whether the mod gets along with something.
+export struct Mark {
+    good: bool,
+    text: string,
+    // Of another mod it leads to.
+    id: string,
+}
+
+// New versions not in Russian yet, by the main mod of those they are bound with.
+export struct HeldBack {
+    index: int,
+    // "" for none.
+    id: string,
+    text: string,
+    button: string,
+    act: Act,
+}
+
+export struct Page {
+    index: int,
+    name: string,
+    summary: string,
+    // In English, when it differs.
+    original: string,
+    // The one offered, when another or none is there.
+    offered: string,
+    authors: [string],
+    broken: string,
+    art: Art,
+    act: Act,
+    // The one there, with a star when modified.
+    version: string,
+    marks: [Mark],
+    blocks: [Block],
+    shots: [Shot],
+    shot-rows: [ShotRow],
+    nexus: string,
+    github: string,
+    held: HeldBack,
+}
+
+// What the home screen tells of, with names of buttons, "" for none.
+// A skin or a kind of buttons to choose.
+export struct Look {
+    id: string,
+    name: string,
+    picture: image,
+    // Only of buttons.
+    hovered: image,
+}
+
+export struct Notice {
+    // To think of, while nothing is broken.
+    warns: bool,
+    // Not for what may wait.
+    bad: bool,
+    sign: image,
+    title: string,
+    text: string,
+    // Of the launcher's build that is being downloaded.
+    going: bool,
+    // Goes point by point after the text.
+    points: [string],
+    // What the callback gets.
+    id: string,
+    button: string,
+    // The same of a second way out.
+    other-id: string,
+    other: string,
+}
+
+// Of the game's translation.
+export struct Part {
+    id: string,
+    name: string,
+    text: string,
+    state: string,
+    bad: bool,
+    act: Act,
+    // To put it or to update, "" for none.
+    button: string,
+    removable: bool,
+}
+
+export struct Tab {
+    id: string,
+    name: string,
+    // Of the mods it shows.
+    count: int,
+}

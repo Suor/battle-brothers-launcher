@@ -1,0 +1,117 @@
+import { Shot } from "types.slint";
+import { Over, Skin } from "theme.slint";
+import { Picture } from "widgets.slint";
+
+// Pictures over the whole window: arrows step, a wheel zooms, a drag pans, Esc or a click closes.
+export component Viewer inherits Rectangle {
+    in property <[Shot]> shots;
+    in-out property <int> at;
+    callback close();
+    property <Shot> shot: root.shots[root.at];
+    // 0: 100% of the screen's pixels or less, to fit the window
+    property <float> zoom;
+    property <length> pan-x;
+    property <length> pan-y;
+    property <float> fit: min(1, (root.width - 48px) / (root.shot.width * 1phx),
+        (root.height - 48px) / (root.shot.height * 1phx));
+    property <float> scale: root.zoom == 0 ? root.fit : root.zoom;
+
+    background: #000000e0;
+    function reset() {
+        root.zoom = 0;
+        root.pan-x = 0;
+        root.pan-y = 0;
+    }
+    function step(by: int) {
+        root.at = mod(root.at + by, root.shots.length);
+        root.reset();
+    }
+    // Keeps the picture's point under x, y, counted from the center, where it is.
+    function zoom-by(by: float, x: length, y: length) {
+        root.zoom-to(clamp(root.scale * by, 0.05, 8), x, y);
+    }
+    function zoom-to(next: float, x: length, y: length) {
+        root.pan-x = x - (x - root.pan-x) * (next / root.scale);
+        root.pan-y = y - (y - root.pan-y) * (next / root.scale);
+        root.zoom = next;
+    }
+    public function key(text: string) -> bool {
+        if (text == Key.Escape) {
+            root.close();
+        } else if (text == Key.LeftArrow) {
+            root.step(root.shots.length - 1);
+        } else if (text == Key.RightArrow) {
+            root.step(1);
+        } else if (text == "+" || text == "=") {
+            root.zoom-by(1.25, 0, 0);
+        } else if (text == "-") {
+            root.zoom-by(0.8, 0, 0);
+        } else if (text == "0") {
+            root.reset();
+        } else if (text == "1") {
+            root.zoom-to(1, 0, 0);
+        } else {
+            return false;
+        }
+        return true;
+    }
+
+    area := TouchArea {
+        property <length> from-x;
+        property <length> from-y;
+        property <bool> dragged;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) {
+                self.from-x = root.pan-x;
+                self.from-y = root.pan-y;
+                self.dragged = false;
+            }
+        }
+        moved => {
+            if (abs((self.mouse-x - self.pressed-x) / 1px)
+                + abs((self.mouse-y - self.pressed-y) / 1px) > 4) {
+                self.dragged = true;
+            }
+            if (self.dragged) {
+                root.pan-x = self.from-x + self.mouse-x - self.pressed-x;
+                root.pan-y = self.from-y + self.mouse-y - self.pressed-y;
+            }
+        }
+        clicked => {
+            if (!self.dragged) { root.close(); }
+        }
+        scroll-event(e) => {
+            root.zoom-by(e.delta-y > 0 ? 1.15 : 1 / 1.15, self.mouse-x - root.width / 2,
+                self.mouse-y - root.height / 2);
+            return accept;
+        }
+    }
+    if root.visible: Picture {
+        width: max(1, round(root.shot.width * root.scale)) * 1phx;
+        height: max(1, round(root.shot.height * root.scale)) * 1phx;
+        x: round(((root.width - self.width) / 2 + root.pan-x) / 1phx) * 1phx;
+        y: round(((root.height - self.height) / 2 + root.pan-y) / 1phx) * 1phx;
+        file: root.shot.file;
+    }
+    for side in root.shots.length > 1 ? [0, 1] : []: Rectangle {
+        x: side == 0 ? 8px : root.width - self.width - 8px;
+        width: 44px;
+        height: 64px;
+        background: arrow.has-hover ? #000000c0 : #00000080;
+        border-radius: 4px;
+        Image {
+            source: side == 0 ? Skin.left : Skin.right;
+        }
+        arrow := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.step(side == 0 ? root.shots.length - 1 : 1); }
+        }
+    }
+    Text {
+        x: root.width - self.width - 16px;
+        y: 12px;
+        color: Over.dim;
+        text: (round(root.scale * 100) == 100 ? "" : round(root.scale * 100) + " %")
+            + (root.shots.length > 1 ? "   " + (root.at + 1) + " / " + root.shots.length : "");
+    }
+}

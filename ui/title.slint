@@ -1,0 +1,72 @@
+import { Over, Skin, Tr } from "theme.slint";
+import { Heading } from "widgets.slint";
+
+component Sign inherits Rectangle {
+    in property <string> commands;
+    in property <bool> closes;
+    callback clicked <=> area.clicked;
+    width: 48px;
+    background: !area.has-hover ? transparent : root.closes ? #8c2f1c : #ffffff18;
+    Path {
+        width: 12px;
+        height: 12px;
+        viewbox-width: 12;
+        viewbox-height: 12;
+        commands: root.commands;
+        stroke: area.has-hover ? #ffffff : Over.text;
+        stroke-width: 1.6px;
+    }
+    area := TouchArea { }
+}
+
+// In place of the system's title.
+export component TitleBar inherits Rectangle {
+    in-out property <bool> minimized;
+    in-out property <bool> maximized;
+    callback close();
+    background: #000000c0;
+    WindowMoveArea {
+        TouchArea {
+            double-clicked => { root.maximized = !root.maximized; }
+        }
+    }
+    HorizontalLayout {
+        padding-left: 18px;
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Image {
+                source: Skin.icon;
+                width: 24px;
+                height: 24px;
+            }
+        }
+        Heading {
+            horizontal-stretch: 1;
+            text: "Battle Brothers";
+            font-size: 19px;
+            color: Over.title;
+            vertical-alignment: center;
+        }
+        Sign {
+            commands: "M 0.5 10 L 11.5 10";
+            clicked => { root.minimized = true; }
+        }
+        Sign {
+            commands: root.maximized
+                ? "M 1 4 L 8 4 L 8 11 L 1 11 Z M 4 4 L 4 1 L 11 1 L 11 8 L 8 8"
+                : "M 1 1 L 11 1 L 11 11 L 1 11 Z";
+            clicked => { root.maximized = !root.maximized; }
+        }
+        Sign {
+            closes: true;
+            commands: "M 1 1 L 11 11 M 11 1 L 1 11";
+            clicked => { root.close(); }
+        }
+    }
+    Rectangle {
+        y: root.height - 1px;
+        height: 1px;
+        background: Over.edge;
+    }
+}

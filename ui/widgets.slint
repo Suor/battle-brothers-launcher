@@ -1,0 +1,447 @@
+import { Over, Skin, Pics, Tr } from "theme.slint";
+
+export component Thumbnail inherits Image {
+    in property <string> file;
+    source: Pics.thumbnail(file, round(self.width / 1phx), round(self.height / 1phx), Pics.made);
+    image-fit: fill;
+}
+
+export component Picture inherits Image {
+    in property <string> file;
+    source: Pics.whole(file, round(self.width / 1phx), round(self.height / 1phx), Pics.made);
+    image-fit: fill;
+}
+
+// The game's frame around a row or a card.
+export component Framed inherits Rectangle {
+    in property <bool> alarm;
+    in property <bool> lit;
+    background: Skin.card;
+    Image {
+        width: 100%;
+        height: 100%;
+        // Else the art's own size would set that of the frame.
+        preferred-width: 0px;
+        preferred-height: 0px;
+        source: root.alarm ? Skin.alarm : root.lit ? Skin.row-hovered : Skin.row;
+    }
+}
+
+// Under what goes over the rest.
+export component Shadow inherits Rectangle {
+    height: 10px;
+    background: @linear-gradient(180deg, #00000070 0%, #00000000 100%);
+}
+
+// By its height.
+export component Logo inherits Image {
+    width: round(self.height * 400 / 350 / 1px) * 1px;
+    source: Pics.logo(round(self.width / 1phx), round(self.height / 1phx));
+    image-fit: fill;
+}
+
+// A tick or a cross; fonts of Windows 7 have no tick.
+export component SignView inherits Rectangle {
+    in property <bool> good;
+    // A picture is behind.
+    in property <bool> over;
+    width: 14px;
+    if root.good: Path {
+        width: 13px;
+        height: 10px;
+        commands: "M 0 5 L 4.5 9.5 L 13 0";
+        stroke: root.over ? Over.good : Skin.good;
+        stroke-width: 2.5px;
+    }
+    if !root.good: Text {
+        text: "×";
+        font-size: 24px;
+        color: root.over ? Over.danger : Skin.danger;
+    }
+}
+
+export component Pressable inherits Rectangle {
+    in property <image> art;
+    in property <image> art-hovered;
+    // Of the kinds of buttons.
+    in property <string> kind: Skin.buttons;
+    in property <bool> selected;
+    in property <string> text;
+    in property <length> font-size: 18px;
+    in property <string> font-family;
+    callback clicked <=> area.clicked;
+    out property <length> label-width: label.preferred-width;
+    Image {
+        width: 100%;
+        height: 100%;
+        source: root.selected || area.has-hover ? root.art-hovered : root.art;
+    }
+    if root.kind == "plain": Rectangle {
+        border-radius: 4px;
+        border-width: 1px;
+        border-color: root.selected || area.has-hover ? Over.bright : #a98a4e;
+        background: root.selected || area.has-hover ? #4a3714e8 : #17110bd8;
+    }
+    label := Text {
+        text: root.text;
+        y: (root.height - self.height) / 2 + (area.pressed ? 1px : 0px);
+        color: root.selected ? #fff3d6 : area.has-hover ? #ffffff : Over.text;
+        overflow: elide;
+        font-size: root.font-size;
+        font-family: root.font-family;
+        width: min(self.preferred-width, root.width - 8px);
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+    }
+}
+
+export component Button inherits Pressable {
+    art: Skin.button;
+    art-hovered: Skin.button-hovered;
+    in property <bool> large;
+    in property <bool> huge;
+    font-size: root.huge ? 30px : root.large ? 23px : 18px;
+    width: root.label-width + (root.huge ? 88px : root.large ? 64px : 32px);
+    height: root.huge ? 62px : root.large ? 44px : 32px;
+}
+
+export component Scroll inherits Rectangle {
+    in property <length> content;
+    in-out property <length> at <=> flick.content-y;
+    in property <bool> enabled: true;
+    out property <length> inner: self.width - 18px;
+    property <length> hidden: max(0px, root.content - root.height);
+    function by(length: length) { root.at = clamp(root.at - length, -root.hidden, 0px); }
+    // Whether the key is of those that scroll.
+    public function key(text: string) -> bool {
+        if (text == Key.DownArrow) {
+            root.by(80px);
+        } else if (text == Key.UpArrow) {
+            root.by(-80px);
+        } else if (text == Key.PageDown) {
+            root.by(root.height * 0.9);
+        } else if (text == Key.PageUp) {
+            root.by(root.height * -0.9);
+        } else if (text == Key.Home) {
+            root.by(-root.hidden);
+        } else if (text == Key.End) {
+            root.by(root.hidden);
+        } else {
+            return false;
+        }
+        return true;
+    }
+    property <length> grip: max(40px, root.height * root.height / max(1px, root.content));
+    flick := Flickable {
+        x: 0;
+        width: root.inner;
+        content-width: self.width;
+        content-height: max(self.height, root.content);
+        mouse-drag-pan-enabled: false;
+        interactive: root.enabled;
+        @children
+    }
+    if root.hidden > 0px: Rectangle {
+        x: root.width - 12px;
+        width: 12px;
+        background: Skin.trough;
+        border-radius: 2px;
+        Image {
+            x: 1px;
+            width: 10px;
+            height: root.grip;
+            y: -root.at / root.hidden * (root.height - root.grip);
+            source: Skin.slider;
+        }
+        drag := TouchArea {
+            property <length> from;
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) {
+                    self.from = clamp(
+                        self.mouse-y + root.at / root.hidden * (root.height - root.grip),
+                        0px, root.grip);
+                    self.go();
+                }
+            }
+            moved => { self.go(); }
+            function go() {
+                root.at = -root.hidden
+                    * clamp((self.mouse-y - self.from) / (root.height - root.grip), 0, 1);
+            }
+        }
+    }
+}
+
+export component Heading inherits Text {
+    font-family: Skin.title-font;
+    font-size: 23px;
+    color: Skin.title;
+}
+
+export component Link inherits Text {
+    in property <bool> selected;
+    in property <bool> quiet;
+    // A picture is behind.
+    in property <bool> over;
+    callback clicked <=> area.clicked;
+    vertical-alignment: center;
+    color: root.over ? (area.has-hover ? Over.bright : Over.dim)
+        : root.selected ? Skin.new : area.has-hover ? Skin.hot : root.quiet ? Skin.dim : Skin.new;
+    area := TouchArea {
+        mouse-cursor: pointer;
+    }
+}
+
+// One of several to choose.
+export component Option inherits Rectangle {
+    in property <string> text;
+    in property <bool> selected;
+    in property <string> look: Skin.choice;
+    callback clicked <=> area.clicked;
+    property <bool> button: root.look == "buttons";
+    property <bool> down: root.selected || area.pressed;
+    property <length> before: root.button ? 14px : root.look == "radio" ? 27px : 0px;
+    width: root.before + word.preferred-width + (root.button ? 14px : 0px);
+    if root.button: Image {
+        width: 100%;
+        height: 32px;
+        source: root.down ? Skin.option-down
+            : area.has-hover ? Skin.option-hovered : Skin.option;
+    }
+    if root.look == "radio": Rectangle {
+        x: 0;
+        width: 20px;
+        height: 20px;
+        border-width: 1px;
+        border-color: root.selected || area.has-hover ? Skin.title : Skin.dim;
+        border-radius: 10px;
+        background: Skin.trough;
+        if root.selected: Rectangle {
+            width: 10px;
+            height: 10px;
+            border-radius: 5px;
+            background: Skin.new;
+        }
+    }
+    word := Link {
+        x: root.before;
+        width: self.preferred-width;
+        height: 100%;
+        horizontal-alignment: root.button ? center : left;
+        text: root.text;
+        color: root.button ? (root.down ? Over.bright : area.has-hover ? #ffffff : Over.text)
+            : root.selected ? Skin.new : area.has-hover ? Skin.hot : Skin.dim;
+        font-size: 17px;
+        selected: root.selected;
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+    }
+}
+
+// As wide with any number up to 999, not to move what is beside.
+export component Count inherits Rectangle {
+    in property <string> title;
+    in property <int> number;
+    in property <color> ink: Skin.text;
+    width: widest.preferred-width;
+    widest := Text {
+        visible: false;
+        text: root.title + ": 000";
+        font-size: 17px;
+    }
+    Text {
+        x: 0;
+        height: 100%;
+        text: root.title + ": " + root.number;
+        font-size: 17px;
+        color: root.ink;
+        vertical-alignment: center;
+    }
+}
+
+export component Check inherits Rectangle {
+    in property <bool> checked;
+    in property <string> title;
+    in property <int> number;
+    callback clicked <=> area.clicked;
+    width: count.width + 29px;
+    area := TouchArea {
+        mouse-cursor: pointer;
+    }
+    Rectangle {
+        x: 0;
+        width: 20px;
+        height: 20px;
+        border-width: 1px;
+        border-color: root.checked || area.has-hover ? Skin.title : Skin.dim;
+        border-radius: 3px;
+        background: Skin.trough;
+        if root.checked: Path {
+            width: 13px;
+            height: 10px;
+            commands: "M 0 5 L 4.5 9.5 L 13 0";
+            stroke: Skin.new;
+            stroke-width: 2.5px;
+        }
+    }
+    count := Count {
+        x: 29px;
+        height: 100%;
+        title: root.title;
+        number: root.number;
+        ink: area.has-hover ? Skin.hot : root.checked ? Skin.text : Skin.dim;
+    }
+}
+
+export component Field inherits Rectangle {
+    in property <string> hint;
+    in-out property <string> text <=> input.text;
+    callback edited();
+    // By Enter, or by Esc in an empty one.
+    callback left();
+    // When the focus goes from what has been changed.
+    callback done();
+    property <string> before;
+    function clear() {
+        input.text = "";
+        root.edited();
+    }
+    public function take() {
+        input.focus();
+        input.select-all();
+    }
+    height: 44px;
+    Image {
+        width: 100%;
+        height: 100%;
+        source: input.has-focus ? Skin.input-selected : Skin.input;
+    }
+    Text {
+        x: 14px;
+        visible: input.text == "";
+        text: root.hint;
+        color: Over.dim;
+    }
+    Rectangle {
+        x: 14px;
+        width: parent.width - 28px - (cross.visible ? 24px : 0px);
+        clip: true;
+        input := TextInput {
+            property <length> shift;
+            x: self.shift;
+            width: max(parent.width, self.preferred-width + 2px);
+            height: 100%;
+            vertical-alignment: center;
+            color: Over.text;
+            selection-background-color: #7a5520;
+            selection-foreground-color: #ffffff;
+            text-cursor-width: 1px;
+            single-line: true;
+            changed has-focus => {
+                if (!self.has-focus && self.text != root.before) { root.done(); }
+                root.before = self.text;
+            }
+            cursor-position-changed(at) => {
+                self.shift = min(0px, max(parent.width - at.x - 2px, max(self.shift, -at.x)));
+            }
+            edited => { root.edited(); }
+            key-pressed(e) => {
+                if (e.text == Key.Escape && self.text != "") {
+                    root.clear();
+                    return accept;
+                }
+                if (e.text == Key.Escape || e.text == Key.Return) {
+                    root.left();
+                    return accept;
+                }
+                // Slint knows the shortcuts by their Latin letters only.
+                if (!e.modifiers.control) { return reject; }
+                if (e.text == "ф") {
+                    self.select-all();
+                } else if (e.text == "с") {
+                    self.copy();
+                } else if (e.text == "м") {
+                    self.paste();
+                } else if (e.text == "ч") {
+                    self.cut();
+                } else if (e.text == "я") {
+                    self.undo();
+                } else {
+                    return reject;
+                }
+                root.edited();
+                return accept;
+            }
+        }
+    }
+    // The first click takes all the text, to type another over it; the next ones set the cursor.
+    if !input.has-focus: TouchArea {
+        mouse-cursor: MouseCursor.text;
+        clicked => { root.take(); }
+    }
+    cross := Rectangle {
+        x: parent.width - 36px;
+        width: 34px;
+        visible: input.text != "";
+        Text {
+            text: "×";
+            font-size: 24px;
+            color: wipe.has-hover ? Over.bright : Over.dim;
+        }
+        wipe := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                root.clear();
+                input.focus();
+            }
+        }
+    }
+}
+
+// Over a darkened window, which gets no clicks through it.
+export component Dialog inherits Rectangle {
+    in property <string> title;
+    in property <length> content;
+    // Of the place for children, whose parent is not it but the whole dialog.
+    out property <length> inner-width: box.width - 48px;
+    out property <length> inner-height: box.height - 76px;
+    callback escaped();
+    public function take() { keys.focus(); }
+    background: #000000b0;
+    TouchArea { }
+    keys := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape) { root.escaped(); }
+            return accept;
+        }
+        box := Rectangle {
+            width: min(760px, root.width - 40px);
+            height: min(root.content + 76px, root.height - 40px);
+            background: Skin.id == "parchment" ? transparent : Skin.card;
+            Image {
+                width: 100%;
+                height: 100%;
+                source: Skin.panel;
+            }
+            Text {
+                x: 24px;
+                y: 18px;
+                width: parent.width - 48px;
+                text: root.title;
+                font-family: Skin.title-font;
+                font-size: 22px;
+                color: Skin.title;
+                overflow: elide;
+            }
+            Rectangle {
+                x: 24px;
+                y: 60px;
+                width: root.inner-width;
+                height: root.inner-height;
+                @children
+            }
+        }
+    }
+}

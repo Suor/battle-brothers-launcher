@@ -1,0 +1,214 @@
+struct Palette {
+    title: color,
+    text: color,
+    dim: color,
+    bright: color,
+    good: color,
+    new: color,
+    danger: color,
+    // To think of, while nothing is broken.
+    warn: color,
+    edge: color,
+    card: color,
+    page: color,
+    shade: color,
+    line: color,
+    hot: color,
+    chosen: color,
+    pick: color,
+    hover: color,
+    on-new: color,
+    trough: color,
+}
+
+// The game's art, cut into nine where it stretches.
+export global Skin {
+    // One of the skins and one of the kinds of buttons, see skin.rs.
+    in property <string> id;
+    in property <string> buttons;
+    // How one of several is chosen: "radio", "buttons" or "" for words alone.
+    in property <string> choice;
+    in property <image> wood;
+    in property <image> icon;
+    in property <image> panel;
+    in property <image> button;
+    in property <image> button-hovered;
+    in property <image> plate;
+    // Of a list, and one that warns.
+    in property <image> row;
+    in property <image> row-hovered;
+    in property <image> alarm;
+    in property <image> input;
+    in property <image> input-selected;
+    // One of several to choose, see `choice`.
+    in property <image> option;
+    in property <image> option-hovered;
+    in property <image> option-down;
+    in property <image> slider;
+    in property <image> left;
+    in property <image> right;
+
+    out property <string> title-font: "Cinzel";
+    property <Palette> wood-colors: {
+        title: #e8c987,
+        text: #d9cfbc,
+        dim: #a0927a,
+        bright: #ffe2a4,
+        good: #9cc47e,
+        new: #ffc34d,
+        danger: #e07f64,
+        warn: #f2a04a,
+        edge: #6b5836,
+        card: #1b140d,
+        page: #120d08dd,
+        shade: #00000090,
+        line: #5d4a2c,
+        hot: #ffffff,
+        chosen: #fff3d6,
+        pick: #8a5a1d,
+        hover: #ffffff10,
+        on-new: #17110b,
+        trough: #00000090,
+    };
+    property <Palette> banner: {
+        title: #efc77f,
+        text: #e0d0c0,
+        dim: #ab9080,
+        bright: #ffe0a8,
+        good: #9cc47e,
+        new: #ffc34d,
+        danger: #ef8068,
+        warn: #f2a04a,
+        edge: #7a4030,
+        card: #1f0f0c,
+        page: #170a08e0,
+        shade: #100403a0,
+        line: #7a3a2a,
+        hot: #ffffff,
+        chosen: #fff0dc,
+        pick: #9a2f1f,
+        hover: #ffffff10,
+        on-new: #1c0c08,
+        trough: #00000090,
+    };
+    property <Palette> north: {
+        title: #cfe0ec,
+        text: #d3dbe0,
+        dim: #8fa0ab,
+        bright: #eef6fb,
+        good: #9ccf9a,
+        new: #8fd0f5,
+        danger: #f08a72,
+        warn: #f2a04a,
+        edge: #4b6475,
+        card: #0f181f,
+        page: #0a1219e0,
+        shade: #040a1090,
+        line: #3f5869,
+        hot: #ffffff,
+        chosen: #f2faff,
+        pick: #2f6a90,
+        hover: #ffffff10,
+        on-new: #0a141b,
+        trough: #00000090,
+    };
+    property <Palette> forest: {
+        title: #d8d08f,
+        text: #d6d6be,
+        dim: #98a084,
+        bright: #f2ecb0,
+        good: #a5d07a,
+        new: #e2c84a,
+        danger: #e88a66,
+        warn: #f2a04a,
+        edge: #5a6636,
+        card: #131a0d,
+        page: #0d130ae0,
+        shade: #060a0490,
+        line: #4c5a2c,
+        hot: #ffffff,
+        chosen: #fbf8dc,
+        pick: #5d7024,
+        hover: #ffffff10,
+        on-new: #12180a,
+        trough: #00000090,
+    };
+    property <Palette> parchment: {
+        title: #6e2c14,
+        text: #3a2a18,
+        dim: #755f42,
+        bright: #4a1d0c,
+        good: #4d7a22,
+        new: #9a3f0c,
+        danger: #a82a14,
+        warn: #b04a00,
+        edge: #a5865a,
+        card: #ecdcb4,
+        page: #f1e4c4d8,
+        shade: #7a582c38,
+        line: #a5865a,
+        hot: #b05a10,
+        chosen: #3a1a08,
+        pick: #b98338,
+        hover: #5a3a1420,
+        on-new: #fbf0d4,
+        trough: #6a4a2060,
+    };
+    property <Palette> it: root.id == "banner" ? root.banner
+        : root.id == "north" ? root.north
+        : root.id == "forest" ? root.forest
+        : root.id == "parchment" ? root.parchment
+        : root.wood-colors;
+    out property <color> title: root.it.title;
+    out property <color> text: root.it.text;
+    out property <color> dim: root.it.dim;
+    out property <color> bright: root.it.bright;
+    out property <color> good: root.it.good;
+    out property <color> new: root.it.new;
+    out property <color> danger: root.it.danger;
+    out property <color> warn: root.it.warn;
+    out property <color> edge: root.it.edge;
+    out property <color> card: root.it.card;
+    out property <color> page: root.it.page;
+    out property <color> shade: root.it.shade;
+    out property <color> line: root.it.line;
+    out property <color> hot: root.it.hot;
+    out property <color> chosen: root.it.chosen;
+    out property <color> pick: root.it.pick;
+    out property <color> hover: root.it.hover;
+    out property <color> on-new: root.it.on-new;
+    out property <color> trough: root.it.trough;
+}
+
+// Colors over pictures, buttons and all else that is dark in any skin.
+export global Over {
+    out property <color> title: #e8c987;
+    out property <color> text: #d9cfbc;
+    out property <color> dim: #c9bb9d;
+    out property <color> bright: #ffe2a4;
+    out property <color> good: #9cc47e;
+    out property <color> danger: #e07f64;
+    out property <color> warn: #f2a04a;
+    out property <color> edge: #5d4a2c;
+    out property <color> dark: #17110b;
+}
+
+export global Pics {
+    // Counts the thumbnails made, for those waiting to ask again.
+    in property <int> made;
+    // The file in that many of the screen's pixels.
+    pure callback thumbnail(string, float, float, int) -> image;
+    // Makes those of all the mods ahead, in as many pixels as the cards have.
+    callback prepare(float, float);
+    // The background and the logo in that many of the screen's pixels.
+    pure callback boards(string, float, float) -> image;
+    pure callback logo(float, float) -> image;
+    pure callback whole(string, float, float, int) -> image;
+}
+
+export global Tr {
+    in property <bool> ru: true;
+    public pure function s(r: string, e: string) -> string {
+        return root.ru ? r : e;
+    }
+}

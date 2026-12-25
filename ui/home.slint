@@ -1,0 +1,223 @@
+import { Notice, Update } from "types.slint";
+import { Skin, Tr } from "theme.slint";
+import { Button, Framed, Heading, Logo, Scroll, Shadow } from "widgets.slint";
+import { Bar, Jobs } from "mod.slint";
+import { UpdateView } from "updates.slint";
+
+component PlayButton inherits Button {
+    font-size: 34px;
+    font-family: Skin.title-font;
+    width: 328px;
+    height: 74px;
+    text: Tr.s("Играть", "Play");
+}
+
+component NoticeView inherits Framed {
+    in property <Notice> notice;
+    callback clicked();
+    callback other-clicked();
+    // Names of mods may be in both buttons.
+    property <bool> stacked: root.width < (root.notice.other != "" ? 1000px : 640px)
+        && root.notice.button != "";
+    alarm: root.notice.bad;
+    VerticalLayout {
+        padding: 16px;
+        padding-left: 22px;
+        padding-right: 22px;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 18px;
+            VerticalLayout {
+                alignment: center;
+                Image {
+                    width: 45px;
+                    height: 45px;
+                    source: root.notice.sign;
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                min-height: 44px;
+                alignment: center;
+                spacing: 3px;
+                Text {
+                    text: root.notice.title;
+                    font-family: Skin.title-font;
+                    font-size: 20px;
+                    color: root.notice.bad ? Skin.danger
+                        : root.notice.warns ? Skin.warn : Skin.bright;
+                    wrap: word-wrap;
+                }
+                if root.notice.text != "": Text {
+                    text: root.notice.text;
+                    font-size: 17px;
+                    color: Skin.text;
+                    wrap: word-wrap;
+                }
+                if root.notice.going: Text {
+                    text: Jobs.renewal-text;
+                    font-size: 17px;
+                    color: Skin.text;
+                }
+                for point in root.notice.points: HorizontalLayout {
+                    Text {
+                        width: 18px;
+                        text: "•";
+                        font-size: 17px;
+                        color: Skin.dim;
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: point;
+                        font-size: 17px;
+                        color: Skin.text;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+            if root.notice.going: VerticalLayout {
+                alignment: center;
+                width: 250px;
+                Bar { part: Jobs.renewal-progress; }
+            }
+            if !root.stacked && root.notice.other != "": VerticalLayout {
+                alignment: center;
+                Button {
+                    text: root.notice.other;
+                    clicked => { root.other-clicked(); }
+                }
+            }
+            if !root.stacked && root.notice.button != "": VerticalLayout {
+                alignment: center;
+                Button {
+                    large: root.notice.other == "";
+                    text: root.notice.button;
+                    clicked => { root.clicked(); }
+                }
+            }
+        }
+        if root.stacked: HorizontalLayout {
+            alignment: end;
+            spacing: 10px;
+            if root.notice.other != "": Button {
+                text: root.notice.other;
+                clicked => { root.other-clicked(); }
+            }
+            Button {
+                text: root.notice.button;
+                clicked => { root.clicked(); }
+            }
+        }
+    }
+}
+
+component SummaryView inherits VerticalLayout {
+    in property <[string]> lines;
+    in property <TextHorizontalAlignment> align;
+    alignment: center;
+    spacing: 3px;
+    for line in root.lines: Text {
+        text: line;
+        font-size: 18px;
+        color: Skin.text;
+        horizontal-alignment: root.align;
+        overflow: elide;
+    }
+}
+
+// All that wants the user's hand at once; with nothing of it, only the way into the game.
+export component HomeView inherits Rectangle {
+    in property <[Notice]> notices;
+    in property <[string]> summary;
+    in property <[Update]> updates;
+    property <bool> quiet: root.notices.length == 0 && root.updates.length == 0;
+    property <length> top: 132px;
+    callback play();
+    callback answer(string);
+    callback update-all();
+    public function key(text: string) -> bool { return !root.quiet && scroll.key(text); }
+    if root.quiet: VerticalLayout {
+        alignment: center;
+        spacing: 24px;
+        HorizontalLayout {
+            alignment: center;
+            Logo { height: round(min(350px, root.height * 0.42) / 1px) * 1px; }
+        }
+        HorizontalLayout {
+            alignment: center;
+            PlayButton {
+                clicked => { root.play(); }
+            }
+        }
+        SummaryView {
+            lines: root.summary;
+            align: center;
+        }
+    }
+    if !root.quiet: Rectangle {
+        y: 0;
+        height: root.top;
+        background: Skin.shade;
+        Shadow { y: parent.height; }
+        HorizontalLayout {
+            padding-left: 32px;
+            padding-right: 32px;
+            spacing: 24px;
+            VerticalLayout {
+                alignment: center;
+                Logo { height: 116px; }
+            }
+            SummaryView {
+                horizontal-stretch: 1;
+                lines: root.summary;
+                align: left;
+            }
+            VerticalLayout {
+                alignment: center;
+                PlayButton {
+                    width: root.width < 760px ? 188px : 328px;
+                    clicked => { root.play(); }
+                }
+            }
+        }
+    }
+    scroll := Scroll {
+        visible: !root.quiet;
+        x: 32px;
+        y: root.top;
+        width: root.width - 46px;
+        height: root.height - root.top;
+        content: body.preferred-height;
+        body := VerticalLayout {
+            y: 0;
+            width: scroll.inner;
+            height: self.preferred-height;
+            alignment: start;
+            spacing: 14px;
+            padding-top: 18px;
+            padding-bottom: 18px;
+            for n in root.notices: NoticeView {
+                notice: n;
+                clicked => { root.answer(n.id); }
+                other-clicked => { root.answer(n.other-id); }
+            }
+            if root.updates.length > 0: HorizontalLayout {
+                height: 56px;
+                Heading {
+                    horizontal-stretch: 1;
+                    text: Tr.s("Обновления: ", "Updates: ") + root.updates.length;
+                    font-size: 30px;
+                    vertical-alignment: center;
+                }
+                if root.updates.length > 1: Button {
+                    large: true;
+                    text: Tr.s("Обновить всё", "Update all");
+                    clicked => { root.update-all(); }
+                }
+            }
+            for u in root.updates: UpdateView {
+                update: u;
+            }
+        }
+    }
+}

@@ -1,39 +1,57 @@
 # The game's art and fonts are its own: copied from the unpacked game, never committed.
-ART = ../base/data_001/gfx/ui/skin
+UI = ../base/data_001/gfx/ui
+ART = $(UI)/skin
 FONTS = ../base/data_014/gfx/fonts
-SKIN = dialog_background_02 dialog_panel_01 list_item_01 list_item_01_hovered list_item_02 \
-	list_item_02_hovered button_04_default button_04_hovered text_input_300x40_default \
-	text_input_300x40_selected slider_button line_gold inventory_tent arrow_left arrow_right
+# The loose one the game reads: that in the archive has thin Russian letters
+TITLES = $(HOME)/.local/share/Steam/steamapps/common/Battle\ Brothers/data/gfx/fonts/cinzel
+SKIN = dialog_background_01 main_menu_logo barber_textbox text_input_300x40_default \
+	text_input_300x40_selected slider_button arrow_left arrow_right
+CACHE = $(HOME)/.cache/bbm-launcher
 JOBS = nice -n 10
+# The launcher tells when it was built
+fast build win7: export BUILT := $(shell date "+%F %H:%M")
+WIN7 = x86_64-win7-windows-msvc
 
-run: skin catalog/catalog.json
-	$(JOBS) cargo run -j 9
+# The programs lie here
+run:
+	./bbm-launcher
 
-test:
-	$(JOBS) cargo test -j 9
+# Launchers take each build from the catalog themselves
+fast: skin
+	$(JOBS) cargo build --profile fast -j 8
+	cp --remove-destination $(CACHE)/target/fast/bbm-launcher .
+	python3 publish.py linux bbm-launcher
 
-skin: Makefile
+build: skin
+	$(JOBS) cargo build --release -j 8
+
+test: skin
+	$(JOBS) cargo test -j 8
+	python3 -m pytest -q -p no:cacheprovider tests catalog_build
+
+skin: Makefile icon.py backs.py
 	mkdir -p skin/fonts
 	cp $(SKIN:%=$(ART)/%.png) skin/
-	cp $(FONTS)/cinzel/Cinzel-Bold.ttf $(FONTS)/free_universal/FreeUniversal-BoldItalic.ttf \
+	cp $(TITLES)/Cinzel-Bold.ttf $(FONTS)/free_universal/FreeUniversal-BoldItalic.ttf \
 		$(FONTS)/free_universal/FreeUniversal-{Regular,Bold,Italic}-edited.ttf skin/fonts/
+	python3 icon.py skin/main_menu_logo.png skin/icon
+	python3 backs.py $(UI) skin
 	touch skin
 
 catalog/catalog.json:
-	python3 ../service/prep/launcher_catalog.py catalog
+	python3 catalog_build/build.py catalog
 
 catalog:
-	python3 ../service/prep/launcher_catalog.py catalog
+	python3 catalog_build/build.py catalog
 
-# dist/ is all a player needs; the toolchain is that of the gpui probe
-win7: skin catalog/catalog.json
-	. ~/vm/win7/env.sh && \
+# For Windows 7 and newer
+win7: skin
+	. ~/vm/win7/env.sh && export CARGO_HOME=~/.cargo && \
 		export CARGO_TARGET_X86_64_WIN7_WINDOWS_MSVC_RUSTFLAGS="-C target-feature=+crt-static" && \
-		$(JOBS) cargo xwin build --release -j 9 -Z build-std=std,panic_abort \
-		--target x86_64-win7-windows-msvc --target-dir ~/.cache/bbm-launcher/target-win7
-	mkdir -p dist
-	cp ~/.cache/bbm-launcher/target-win7/x86_64-win7-windows-msvc/release/bbm-launcher.exe dist/
-	cp -r skin catalog dist/
+		$(JOBS) cargo xwin build --release -j 8 -Z build-std=std,panic_abort \
+		--target $(WIN7) --target-dir $(CACHE)/target-win7
+	cp $(CACHE)/target-win7/$(WIN7)/release/bbm-launcher.exe .
+	python3 publish.py windows bbm-launcher.exe
 
 SHELL = /bin/bash
-.PHONY: run test catalog win7
+.PHONY: run fast build test catalog win7

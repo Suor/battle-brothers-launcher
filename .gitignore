@@ -1,4 +1,12 @@
 /skin
 /catalog
-/dist
+/bbm-launcher
+/bbm-launcher.exe
 *.log
+# Of the machine: where to build and the address of the catalog
+/.cargo
+# Has the art of the game and of others' mods
+/mock
+/slow
+.syncthing.*
+__pycache__
