@@ -117,6 +117,10 @@ export struct Page {
     version: string,
     marks: [Mark],
     blocks: [Block],
+    // Of its last versions.
+    changes: [Block],
+    // Some of them are of versions newer than the one there.
+    news: bool,
     shots: [Shot],
     shot-rows: [ShotRow],
     nexus: string,

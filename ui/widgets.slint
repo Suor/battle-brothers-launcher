@@ -114,6 +114,7 @@ export component Scroll inherits Rectangle {
     in property <bool> enabled: true;
     out property <length> inner: self.width - 18px;
     property <length> hidden: max(0px, root.content - root.height);
+    public function to(place: length) { root.at = clamp(-place, -root.hidden, 0px); }
     function by(length: length) { root.at = clamp(root.at - length, -root.hidden, 0px); }
     // Whether the key is of those that scroll.
     public function key(text: string) -> bool {
@@ -187,6 +188,7 @@ export component Link inherits Text {
     // A picture is behind.
     in property <bool> over;
     callback clicked <=> area.clicked;
+    out property <bool> hovered: area.has-hover;
     vertical-alignment: center;
     color: root.over ? (area.has-hover ? Over.bright : Over.dim)
         : root.selected ? Skin.new : area.has-hover ? Skin.hot : root.quiet ? Skin.dim : Skin.new;

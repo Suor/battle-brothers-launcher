@@ -42,10 +42,12 @@ component ShotsView inherits VerticalLayout {
 
 component MarkView inherits HorizontalLayout {
     in property <Mark> mark;
+    in property <bool> wraps;
     spacing: 9px;
     SignView { good: root.mark.good; }
     if root.mark.id == "": Text {
         text: root.mark.text;
+        wrap: root.wraps ? word-wrap : no-wrap;
         color: Skin.text;
         vertical-alignment: center;
     }
@@ -55,15 +57,29 @@ component MarkView inherits HorizontalLayout {
     }
 }
 
-// In which language it is there.
-component LanguageView inherits Text {
-    font-size: 17px;
-    color: Over.warn;
-    wrap: word-wrap;
+// In which language it is there, and the way to what is new.
+component LanguageView inherits HorizontalLayout {
+    in property <Page> page;
+    callback to-changes();
+    spacing: 16px;
+    if root.page.held.text != "": Text {
+        text: root.page.held.text;
+        font-size: 17px;
+        color: Over.warn;
+        wrap: word-wrap;
+    }
+    if root.page.news: Link {
+        text: Tr.s("Что изменилось", "What has changed");
+        font-size: 17px;
+        color: self.hovered ? Over.bright : Over.title;
+        vertical-alignment: top;
+        clicked => { root.to-changes(); }
+    }
 }
 
 component AboutView inherits HorizontalLayout {
     in property <Page> page;
+    callback to-changes();
     spacing: 24px;
     AuthorsView { authors: root.page.authors; }
     if root.page.github != "": Link {
@@ -74,15 +90,35 @@ component AboutView inherits HorizontalLayout {
         text: "Nexus";
         clicked => { Platform.open-url(root.page.nexus); }
     }
+    if root.page.changes.length > 0 && !root.page.news: Link {
+        text: Tr.s("Изменения", "Changes");
+        clicked => { root.to-changes(); }
+    }
 }
 
-component PageButtons inherits HorizontalLayout {
+component ChangesView inherits VerticalLayout {
+    in property <Page> page;
+    // Grows each time they are asked for.
+    in property <int> asked;
+    callback reveal(length);
+    alignment: start;
+    spacing: 2px;
+    Heading {
+        text: Tr.s("Что изменилось", "What has changed");
+        font-size: 28px;
+    }
+    Words { blocks: root.page.changes; }
+    changed asked => { root.reveal(self.absolute-position.y); }
+}
+
+component PageButtons inherits FlexboxLayout {
     in property <Page> page;
     in property <bool> huge;
-    horizontal-stretch: 0;
-    alignment: end;
+    in property <bool> wraps;
+    in property <bool> switches: true;
+    flex-wrap: root.wraps ? wrap : no-wrap;
     spacing: 16px;
-    if root.page.held.id != "" && root.page.act != Act.busy
+    if root.switches && root.page.held.id != "" && root.page.act != Act.busy
         && root.page.act != Act.waits: VerticalLayout {
         alignment: center;
         Button {
@@ -114,6 +150,7 @@ component PageButtons inherits HorizontalLayout {
 // The buttons and all about the mod, one under another.
 component PanelView inherits Framed {
     in property <Page> page;
+    callback to-changes();
     property <bool> busy: root.page.act == Act.busy || root.page.act == Act.waits;
     height: about.preferred-height;
     about := VerticalLayout {
@@ -141,6 +178,12 @@ component PanelView inherits Framed {
             color: Skin.warn;
             wrap: word-wrap;
         }
+        if root.page.changes.length > 0: Link {
+            text: root.page.news ? Tr.s("Что изменилось", "What has changed")
+                : Tr.s("Изменения", "Changes");
+            horizontal-alignment: left;
+            clicked => { root.to-changes(); }
+        }
         if root.page.act == Act.there || root.page.act == Act.update
             || root.page.act == Act.repair: Button {
             large: true;
@@ -150,7 +193,10 @@ component PanelView inherits Framed {
         }
         for m in root.page.marks: HorizontalLayout {
             alignment: start;
-            MarkView { mark: m; }
+            MarkView {
+                mark: m;
+                wraps: true;
+            }
         }
         AuthorsView { authors: root.page.authors; }
         if root.page.github != "": Link {
@@ -184,6 +230,12 @@ export component PageView inherits Rectangle {
     property <string> under: !root.page.art.titled ? root.page.original
         : root.page.offered != "" ? Tr.s("Версия ", "Version ") + root.page.offered : "";
     property <bool> has-text: root.page.blocks.length > 0;
+    property <bool> has-changes: root.page.changes.length > 0;
+    property <int> asked;
+    // Below what is left of the banner.
+    function reveal(y: length) {
+        scroll.to(y - scroll.absolute-position.y - scroll.at - root.bar - 20px);
+    }
     property <bool> has-shots: root.page.shots.length > 0;
     property <bool> paneled: root.wide && Skin.layout == "panel";
     // The pictures are by the side of the text.
@@ -191,7 +243,7 @@ export component PageView inherits Rectangle {
         && (Skin.layout == "" || Skin.layout == "left");
     property <bool> strip: root.has-text && root.has-shots
         && (Skin.layout == "strip" || Skin.layout == "panel");
-    property <length> panel: root.paneled ? 300px : 0px;
+    property <length> panel: root.paneled ? 330px : 0px;
     property <length> main: root.room - (root.paneled ? root.panel + 32px : 0px);
     background: Skin.page;
     scroll := Scroll {
@@ -254,29 +306,32 @@ export component PageView inherits Rectangle {
                             color: #ece2cd;
                             wrap: word-wrap;
                         }
-                        if !root.beside && !root.paneled: HorizontalLayout {
+                        if !root.beside && !root.paneled: PageButtons {
                             alignment: start;
                             padding-top: 10px;
-                            PageButtons {
-                                page: root.page;
-                                huge: root.wide;
-                            }
+                            page: root.page;
+                            huge: root.wide;
+                            wraps: true;
                         }
                         if !root.beside && !root.paneled
-                            && root.page.held.text != "": LanguageView {
-                            text: root.page.held.text;
+                            && (root.page.held.text != "" || root.page.news): LanguageView {
+                            alignment: start;
+                            page: root.page;
+                            to-changes => { root.asked += 1; }
                         }
                     }
                     if root.beside && !root.paneled: VerticalLayout {
                         alignment: end;
                         spacing: 8px;
                         PageButtons {
+                            alignment: end;
                             page: root.page;
                             huge: true;
                         }
-                        if root.page.held.text != "": LanguageView {
-                            horizontal-alignment: right;
-                            text: root.page.held.text;
+                        if root.page.held.text != "" || root.page.news: LanguageView {
+                            alignment: end;
+                            page: root.page;
+                            to-changes => { root.asked += 1; }
                         }
                     }
                 }
@@ -295,6 +350,7 @@ export component PageView inherits Rectangle {
                 if root.page.marks.length == 0: Rectangle { horizontal-stretch: 1; }
                 if root.wide: AboutView {
                     page: root.page;
+                    to-changes => { root.asked += 1; }
                 }
             }
             if !root.wide: HorizontalLayout {
@@ -303,6 +359,7 @@ export component PageView inherits Rectangle {
                 padding-bottom: 14px;
                 AboutView {
                     page: root.page;
+                    to-changes => { root.asked += 1; }
                 }
             }
             if root.page.broken != "": VerticalLayout {
@@ -342,8 +399,14 @@ export component PageView inherits Rectangle {
                             width: root.sided ? root.room - root.aside - 40px
                                 : min(root.main, 860px);
                             alignment: start;
+                            spacing: 28px;
                             Words {
                                 blocks: root.page.blocks;
+                            }
+                            if root.sided && root.has-changes: ChangesView {
+                                page: root.page;
+                                asked: root.asked;
+                                reveal(y) => { root.reveal(y); }
                             }
                         }
                         if root.sided && Skin.layout == "": ShotsView {
@@ -356,11 +419,23 @@ export component PageView inherits Rectangle {
                         page: root.page;
                         view(i) => { root.view(i); }
                     }
+                    if !root.sided && root.has-changes: HorizontalLayout {
+                        alignment: start;
+                        ChangesView {
+                            width: min(root.main, 860px);
+                            page: root.page;
+                            asked: root.asked;
+                            reveal(y) => { root.reveal(y); }
+                        }
+                    }
                 }
                 if root.paneled: VerticalLayout {
                     width: root.panel;
                     alignment: start;
-                    PanelView { page: root.page; }
+                    PanelView {
+                        page: root.page;
+                        to-changes => { root.asked += 1; }
+                    }
                 }
             }
         }
@@ -398,7 +473,10 @@ export component PageView inherits Rectangle {
                 overflow: elide;
             }
             PageButtons {
+                alignment: end;
                 page: root.page;
+                // The name needs the place more.
+                switches: root.beside;
             }
         }
     }

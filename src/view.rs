@@ -12,7 +12,7 @@ use crate::{
     versions::{compare, matches},
 };
 use slint::{ModelRc, SharedString, StyledText, VecModel};
-use std::cmp::{Ordering, Reverse};
+use std::{cmp::{Ordering, Reverse}, iter};
 
 /// Ids of the catalog's categories to pick and their names; the others are only among all.
 const CATEGORIES: [(&str, &str, &str); 5] = [
@@ -157,21 +157,37 @@ fn changes(m: &Mod, from: &str, ru: bool) -> Vec<Block> {
     if found.is_empty() && !newer(&m.release.version) {
         found.extend(m.changes(ru).next());
     }
-    let block = |kind: &str, text: &str| Block {
-        kind: kind.into(),
-        text: StyledText::from_plain_text(text),
+    let is_one = found.len() == 1;
+    let of_version = |(version, lines): &(String, Vec<String>)| {
+        let heading = (!is_one).then(|| plain("h", version));
+        heading.into_iter().chain(change_lines(lines)).collect::<Vec<_>>()
     };
-    let mut blocks = vec![];
-    for (version, lines) in &found {
-        if found.len() > 1 {
-            blocks.push(block("h", version));
-        }
-        for line in lines {
-            let title = line.len() < 40 && line.ends_with(':');
-            blocks.push(block(if title { "p" } else { "li" }, line));
-        }
-    }
-    blocks
+    found.into_iter().flat_map(of_version).collect()
+}
+
+/// Changes of all the versions told of, with the one there marked.
+fn history(m: &Mod, there: Option<&str>, ru: bool) -> Vec<Block> {
+    let of_version = |(version, lines): &(String, Vec<String>)| {
+        let is_there = there.is_some_and(|t| compare(version, t) == Some(Ordering::Equal));
+        let heading = match (is_there, ru) {
+            (false, _) => version.clone(),
+            (true, true) => format!("{version}, стоит сейчас"),
+            (true, false) => format!("{version}, installed"),
+        };
+        iter::once(plain("h", &heading)).chain(change_lines(lines)).collect::<Vec<_>>()
+    };
+    m.changes(ru).flat_map(of_version).collect()
+}
+
+fn plain(kind: &str, text: &str) -> Block {
+    Block { kind: kind.into(), text: StyledText::from_plain_text(text) }
+}
+
+fn change_lines(lines: &[String]) -> impl Iterator<Item = Block> {
+    lines.iter().map(|line| {
+        let title = line.len() < 40 && line.ends_with(':');
+        plain(if title { "p" } else { "li" }, line)
+    })
 }
 
 /// Only brings translations of other mods.
@@ -743,8 +759,10 @@ impl State {
                     _ => task.ids.iter().any(|i| i == id),
                 };
                 notices.retain(|n| !asked(&n.id));
-                let title = format!("{}: {}", self.say("Скачивается", "Downloading"), task.name(self));
-                let (id, button) = (format!("cancel {}", task.ids[0]), self.say("Отменить", "Cancel"));
+                let what = self.say("Скачивается", "Downloading");
+                let title = format!("{what}: {}", task.name(self));
+                let id = format!("cancel {}", task.ids[0]);
+                let button = self.say("Отменить", "Cancel");
                 let n = notice("updated", &title, String::new(), &id, button);
                 notices.insert(0, Notice { coming: true, ..n });
             }
@@ -1496,6 +1514,10 @@ impl State {
                 kind: b.kind.as_str().into(),
                 text: styled(b),
             })),
+            changes: model(history(m, there, ru)),
+            news: there.is_some_and(|there| {
+                m.changes(ru).any(|(v, _)| compare(v, there) == Some(Ordering::Greater))
+            }),
             shots: model(shots),
             shot_rows: model(shot_rows),
             nexus: url(&m.links.nexus),
@@ -1673,5 +1695,14 @@ mod tests {
         assert_eq!(texts(&changes(m, "2.0", false)), expected(&[("li", "Third")]));
         // Only our build of it is newer.
         assert_eq!(texts(&changes(m, "3.0", false)), expected(&[("li", "Third")]));
+        let all = [
+            ("h", "3.0"),
+            ("li", "Third"),
+            ("h", "2.0, installed"),
+            ("li", "Second"),
+            ("h", "1.0"),
+            ("li", "First"),
+        ];
+        assert_eq!(texts(&history(m, Some("2.0"), false)), expected(&all));
     }
 }
