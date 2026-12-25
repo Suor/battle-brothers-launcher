@@ -171,6 +171,19 @@ def tinted_panel(ui, dark, light):
     return tinted
 
 
+def small(ui, out):
+    """The backgrounds to choose from: scaling the large ones each time is slow."""
+    # As planks() in skin.rs
+    half = Image.open(ui / "skin/dialog_background_01.png").convert("RGB")
+    half = half.crop((155, 124, 870, 704))
+    wood = Image.new("RGB", (half.width * 2, half.height))
+    wood.paste(half, (0, 0))
+    wood.paste(ImageOps.mirror(half), (half.width, 0))
+    backs = {b.stem[5:]: Image.open(b) for b in out.glob("back_*.jpg")}
+    for name, back in {"wood": wood, **backs}.items():
+        ImageOps.fit(back, (304, 190)).save(out / f"small_{name}.jpg", quality=92)
+
+
 def main(ui, out):
     for name, files in BUTTONS.items():
         for file, end in zip(files, ("", "_hovered")):
@@ -210,6 +223,7 @@ def main(ui, out):
     stained = ImageOps.fit(wide, SIZE)
     stained.save(out / "back_parchment.jpg", quality=88)
     materials(out, stained)
+    small(ui, out)
 
 
 if __name__ == "__main__":

@@ -615,8 +615,6 @@ impl App {
             ui.set_settings_game(if s.game().is_empty() { &game } else { s.game() }.into());
             ui.set_settings_kept(self.home.join("replaced").display().to_string().into());
             ui.set_settings_ours(OURS.into());
-            let size = home::cache_size(&self.home);
-            ui.set_settings_cache(view::size_text(size, s.settings.ru).into());
             let (looks, kinds) = skin::choices(s.settings.ru);
             ui.set_settings_looks(view::model(looks));
             ui.set_settings_kinds(view::model(kinds));
@@ -639,9 +637,12 @@ impl App {
             let body = body.replace(' ', "%20").replace('\n', "%0A");
             ui.set_settings_report(format!("{ISSUES}/new?title=Launcher%3A%20&body={body}").into());
         }
-        thread::spawn(|| {
-            let games = game::find();
+        let home = self.home.clone();
+        thread::spawn(move || {
+            let (games, size) = (game::find(), home::cache_size(&home));
             later(move |app| {
+                let size = view::size_text(size, app.state.borrow().settings.ru);
+                app.ui().set_settings_cache(size.into());
                 let games = games.iter().map(|g| g.display().to_string().into());
                 app.ui().set_settings_games(view::model(games));
             });

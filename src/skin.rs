@@ -8,7 +8,7 @@ macro_rules! files {
     ($($name:literal)*) => { [$(($name, include_bytes!(concat!("../skin/", $name)))),*] };
 }
 
-const ART: [(&str, &[u8]); 73] = files![
+const ART: [(&str, &[u8]); 82] = files![
     "alarm_banner.jpg" "alarm_coal.jpg" "alarm_forest.jpg" "alarm_leather.jpg" "alarm_linen.jpg"
     "alarm_north.jpg" "alarm_parchment.jpg" "alarm_steel.jpg" "alarm_wood.jpg" "arrow_left.png"
     "arrow_right.png" "back_banner.jpg" "back_coal.jpg" "back_forest.jpg" "back_leather.jpg"
@@ -25,8 +25,9 @@ const ART: [(&str, &[u8]); 73] = files![
     "row_linen_hovered.jpg" "row_north.jpg" "row_north_hovered.jpg" "row_parchment.jpg"
     "row_parchment_hovered.jpg" "row_steel.jpg" "row_steel_hovered.jpg" "row_wood.jpg"
     "row_wood_hovered.jpg" "sign_english.png" "sign_unfinished.png" "sign_updated.png"
-    "sign_warning.png" "slider_button.png" "text_input_300x40_default.png"
-    "text_input_300x40_selected.png"
+    "sign_warning.png" "slider_button.png" "small_banner.jpg" "small_coal.jpg" "small_forest.jpg"
+    "small_leather.jpg" "small_linen.jpg" "small_north.jpg" "small_parchment.jpg" "small_steel.jpg"
+    "small_wood.jpg" "text_input_300x40_default.png" "text_input_300x40_selected.png"
 ];
 /// Ids and names of the looks; their colors are in theme.slint.
 pub const LOOKS: [(&str, &str, &str); 9] = [
@@ -193,7 +194,8 @@ pub fn choices(ru: bool) -> (Vec<Look>, Vec<Look>) {
         picture,
         hovered,
     };
-    let looks = LOOKS.iter().map(|l| look(l, [filled(&back(l.0), 304, 190), Image::default()]));
+    let small = |id| shown(art(&format!("small_{id}")));
+    let looks = LOOKS.iter().map(|l| look(l, [small(l.0), Image::default()]));
     (looks.collect(), BUTTONS.iter().map(|b| look(b, buttons(b.0))).collect())
 }
 
