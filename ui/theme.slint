@@ -154,11 +154,101 @@ export global Skin {
         on-new: #fbf0d4,
         trough: #6a4a2060,
     };
+    property <Palette> coal: {
+        title: #e6cf9c,
+        text: #d6d3ce,
+        dim: #98948d,
+        bright: #ffe2a4,
+        good: #9cc47e,
+        new: #ffc34d,
+        danger: #e07f64,
+        warn: #f2a04a,
+        edge: #5a554c,
+        card: #161616,
+        page: #0f0f0fdd,
+        shade: #00000090,
+        line: #4a463e,
+        hot: #ffffff,
+        chosen: #fff3d6,
+        pick: #8a5a1d,
+        hover: #ffffff10,
+        on-new: #141414,
+        trough: #00000090,
+    };
+    property <Palette> leather: {
+        title: #edc68a,
+        text: #e2d2bf,
+        dim: #b0977e,
+        bright: #ffe2a4,
+        good: #9cc47e,
+        new: #ffc34d,
+        danger: #e07f64,
+        warn: #f2a04a,
+        edge: #7a5233,
+        card: #24140b,
+        page: #1a0e07dd,
+        shade: #140a0490,
+        line: #6e4728,
+        hot: #ffffff,
+        chosen: #fff3d6,
+        pick: #8a5a1d,
+        hover: #ffffff10,
+        on-new: #1c1008,
+        trough: #00000090,
+    };
+    property <Palette> steel: {
+        title: #dde4ea,
+        text: #d8dde1,
+        dim: #9ca6ae,
+        bright: #f4f8fb,
+        good: #9ccf9a,
+        new: #ffc34d,
+        danger: #f08a72,
+        warn: #f2a04a,
+        edge: #5f6b75,
+        card: #1a1e22,
+        page: #14171bdd,
+        shade: #040a1090,
+        line: #4f5a63,
+        hot: #ffffff,
+        chosen: #ffffff,
+        pick: #6a5a34,
+        hover: #ffffff10,
+        on-new: #14171b,
+        trough: #00000090,
+    };
+    property <Palette> linen: {
+        title: #3f3a30,
+        text: #38342c,
+        dim: #6f685a,
+        bright: #26221a,
+        good: #4d7a22,
+        new: #7a4a08,
+        danger: #a82a14,
+        warn: #a84600,
+        edge: #a39a84,
+        card: #ece7da,
+        page: #f2eee2d8,
+        shade: #6a604838,
+        line: #a39a84,
+        hot: #a05a08,
+        chosen: #2a2418,
+        pick: #b9a478,
+        hover: #4a402820,
+        on-new: #f8f4e8,
+        trough: #5a503860,
+    };
     property <Palette> it: root.id == "banner" ? root.banner
         : root.id == "north" ? root.north
         : root.id == "forest" ? root.forest
         : root.id == "parchment" ? root.parchment
+        : root.id == "coal" ? root.coal
+        : root.id == "leather" ? root.leather
+        : root.id == "steel" ? root.steel
+        : root.id == "linen" ? root.linen
         : root.wood-colors;
+    // Whether texts are darker than what is under them.
+    out property <bool> light: root.id == "parchment" || root.id == "linen";
     out property <color> title: root.it.title;
     out property <color> text: root.it.text;
     out property <color> dim: root.it.dim;
