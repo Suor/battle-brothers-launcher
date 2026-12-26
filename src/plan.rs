@@ -408,16 +408,14 @@ impl Installed {
         }
     }
 
-    /// The mod, those in Russian of the same zips and those that need any of them.
+    /// The mod and those of the same zips. Those that need it work with it in any language.
     fn bound(&self, id: &str, catalog: &Catalog) -> Vec<String> {
         let (mut ids, mut i) = (vec![id.to_string()], 0);
         while let Some(id) = ids.get(i).cloned() {
             let zips = self.mods.get(&id).into_iter().flatten();
             let beside = zips.flat_map(|(z, _)| self.beside(&id, &z.name));
-            let users = catalog.mods.iter().filter(|m| m.release.needs(&id));
-            let users = users.map(|m| m.id.clone()).filter(|id| self.is_in_russian(id));
-            let all = beside.chain(users).filter(|id| catalog.position(id).is_some());
-            for id in all.collect::<Vec<_>>() {
+            let known = beside.filter(|id| catalog.position(id).is_some());
+            for id in known.collect::<Vec<_>>() {
                 if !ids.contains(&id) {
                     ids.push(id);
                 }
@@ -531,7 +529,7 @@ impl Plan {
                     }
                     plan.take.push(t);
                 }
-                // Others in Russian don't work with one in English.
+                // Of its zip there is no one in Russian anymore.
                 for id in there.in_english(m, catalog) {
                     if id != m.id && !forced.contains(&id) {
                         let at = catalog.position(&id).unwrap();
@@ -1076,18 +1074,18 @@ mod tests {
         ];
         let there = Installed::new(&zips, &c);
         assert_eq!(there.outdated(&c), Vec::<&str>::new());
-        let ids = ["big", "frame", "tool"];
+        let ids = ["frame", "tool"];
         let newer = vec![("frame".into(), "1".into(), "1.1".into())];
         let held = Held { ids: ids.map(String::from).to_vec(), newer };
         assert_eq!(there.held(&c), [held.clone()]);
         c.speak(false);
         assert_eq!((there.held(&c), there.outdated(&c)), (vec![], vec!["frame"]));
-        let put = ["frame from 1", "tool from 1", "big from 2"];
-        let take = ["all-russian.zip 1", "big-russian.zip 2"];
-        let english = Problem::English { ids: ["frame", "tool", "big"].map(String::from).to_vec() };
+        // The one that needs it stays in Russian.
+        let put = ["frame from 1", "tool from 1"];
+        let take = ["all-russian.zip 1"];
+        let english = Problem::English { ids: ids.map(String::from).to_vec() };
         let plan = Plan::install(&["frame"], &there, &c);
         assert_eq!(told(&plan, &c), told_of(&put, &take, &[english]));
-        // One nobody needs goes alone.
         let along = |i: usize| there.in_english(&c.mods[i], &c);
         assert_eq!((along(0), along(1)), (vec!["big".to_string()], ids.map(String::from).to_vec()));
         c.speak(true);
@@ -1100,7 +1098,7 @@ mod tests {
         let want = told_of(&["big from 2", "frame from 1.1"], &["big.zip 2"], &[modified]);
         assert_eq!((told(&plan, &c), put), (want, vec![true, false]));
         assert_eq!(there.in_russian(&c.mods[0], &c), None);
-        let plan = Plan::english(&ids, &there, &c);
+        let plan = Plan::english(&["big", "frame"], &there, &c);
         let put = ["big from 2", "frame from 1", "tool from 1"];
         let take = ["big-russian.zip 2", "all-russian.zip 1"];
         assert_eq!(told(&plan, &c), told_of(&put, &take, &[]));

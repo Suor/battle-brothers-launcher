@@ -485,7 +485,13 @@ impl State {
             let (_, _, to) = h.newer.iter().find(|(id, ..)| *id == m.id).unwrap();
             let along = match (h.ids.len() - 1, self.settings.ru) {
                 (0, _) => String::new(),
-                (n, true) => format!(", с ним английскими станут ещё {}", count_of_mods(n, true)),
+                (n, true) => {
+                    let will_be = match is_one(n, true) {
+                        true => "английским станет",
+                        false => "английскими станут",
+                    };
+                    format!(", с ним {will_be} ещё {}", count_of_mods(n, true))
+                }
                 (n, false) => format!(", {} more become English with it", n),
             };
             let wait = self.say("пока без русского", "not in Russian yet");
