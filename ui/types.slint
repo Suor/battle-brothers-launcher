@@ -36,7 +36,10 @@ export struct Owned {
     id: string,
     name: string,
     version: string,
+    // The version it can have in its place.
     newer: string,
+    // That one is older or in the other language.
+    costly: bool,
     // That it is modified or waits for a translation.
     note: string,
     // The note is of something to think of.
@@ -138,6 +141,12 @@ export struct Look {
     hovered: image,
 }
 
+export struct Point {
+    text: string,
+    // An older version it goes back to, "" for none.
+    back: string,
+}
+
 export struct Notice {
     // To think of, while nothing is broken.
     warns: bool,
@@ -151,7 +160,7 @@ export struct Notice {
     // Of mods that are being downloaded.
     coming: bool,
     // Goes point by point after the text.
-    points: [string],
+    points: [Point],
     // What the callback gets.
     id: string,
     button: string,

@@ -1,6 +1,6 @@
 //! Fills the window with what the state holds.
 use crate::{
-    Act, Art, Block, Card, HeldBack, Launcher, Mark, Notice, Owned, Page, Row, Server, Shot,
+    Act, Art, Block, Card, HeldBack, Launcher, Mark, Notice, Owned, Page, Point, Row, Server, Shot,
     Part, Renewal, ShotRow, State, Tab, Update,
     catalog::{Block as Text, Mod, Release, dlc_name, spec_text},
     dates, game,
@@ -261,7 +261,36 @@ impl State {
 
     fn version_there(&self, id: &str) -> String {
         let star = if self.installed.is_modified(id) { "*" } else { "" };
-        self.installed.version(id).map_or(String::new(), |v| format!("{v}{star}"))
+        self.installed.version(id).map_or(String::new(), |v| {
+            format!("{v}{star}{}", self.tongue(self.installed.speaks_russian(id, &self.catalog)))
+        })
+    }
+
+    /// Goes after a version in the other language than the one the user has all in.
+    fn tongue(&self, in_russian: bool) -> &str {
+        match in_russian {
+            _ if in_russian == self.catalog.russian => "",
+            true => " ru",
+            false => " en",
+        }
+    }
+
+    fn is_in_russian(&self, id: &str, r: &Release) -> bool {
+        r.is_russian_build() || self.catalog.speaks_russian(id, Some(r))
+    }
+
+    /// Whether the release is in the language the user has all in.
+    fn fits(&self, id: &str, r: &Release) -> bool {
+        self.is_in_russian(id, r) == self.catalog.russian
+    }
+
+    fn told(&self, id: &str, r: &Release) -> String {
+        format!("{}{}", r.version, self.tongue(self.is_in_russian(id, r)))
+    }
+
+    fn told_there(&self, id: &str) -> String {
+        let version = self.installed.version(id).unwrap_or_default();
+        format!("{version}{}", self.tongue(self.installed.speaks_russian(id, &self.catalog)))
     }
 
     /// Of a mod or a part of the translation, when something is being done with it.
@@ -460,11 +489,11 @@ impl State {
                 (n, false) => format!(", {} more become English with it", n),
             };
             let wait = self.say("пока без русского", "not in Russian yet");
-            return format!("{to} {wait}{along}");
+            return format!("{to}{} {wait}{along}", self.tongue(false));
         }
         let Some(h) = held.iter().find(|h| h.ids[0] == m.id) else { return String::new() };
         let one = |(id, _, to): &(String, String, String)| {
-            format!("{} {to}", self.catalog.name_of(id, self.settings.ru))
+            format!("{} {to}{}", self.catalog.name_of(id, self.settings.ru), self.tongue(false))
         };
         let new: Vec<_> = h.newer.iter().map(one).collect();
         format!("{} {}", self.say("ждёт перевода:", "waits for Russian:"), new.join(", "))
@@ -483,6 +512,10 @@ impl State {
     fn language_there(&self, m: &Mod, held: &[Held]) -> HeldBack {
         if let Some(h) = held.iter().find(|h| h.ids.contains(&m.id)) {
             return self.held_back(h);
+        }
+        // The update is in the right language itself.
+        if self.act(m) == Act::Update && self.fits(&m.id, self.offered(m)) {
+            return HeldBack::default();
         }
         let ru = self.settings.ru;
         let along = self.installed.in_english(m, &self.catalog);
@@ -523,7 +556,7 @@ impl State {
                 None => {
                     let old = self.installed.older_in_russian(m, &self.catalog);
                     let Some(old) = old else { return HeldBack::default() };
-                    let (there, old) = (self.installed.version(&m.id).unwrap(), &old.version);
+                    let (there, old) = (self.told_there(&m.id), self.told(&m.id, old));
                     let text = match ru {
                         true => "Стоит английская версия, русская старше:",
                         false => "It is in English, the Russian build is older:",
@@ -545,8 +578,8 @@ impl State {
     fn held_back(&self, h: &Held) -> HeldBack {
         let name = |id: &str| self.catalog.name_of(id, self.settings.ru).to_string();
         let newer = h.newer.iter().map(|(id, from, to)| match h.ids.len() {
-            1 => format!("{from} → {to}"),
-            _ => format!("{} {from} → {to}", name(id)),
+            1 => format!("{from} → {to}{}", self.tongue(false)),
+            _ => format!("{} {from} → {to}{}", name(id), self.tongue(false)),
         });
         let newer: Vec<_> = newer.collect();
         let newer = match &newer[..] {
@@ -599,7 +632,9 @@ impl State {
             button: button.into(),
             ..Notice::default()
         };
-        let points = |lines: Vec<String>| model(lines.iter().map(|l| l.as_str().into()));
+        let points = |lines: Vec<String>| {
+            model(lines.iter().map(|l| Point { text: l.into(), back: "".into() }))
+        };
         let mut notices = vec![];
         match &self.renewal {
             Some(Renewal::Coming) => {
@@ -749,27 +784,31 @@ impl State {
             };
             let older = |id: &str| {
                 let old = self.installed.older_in_russian(self.catalog.get(id)?, &self.catalog)?;
-                Some(format!("{} → {}", self.installed.version(id)?, old.version))
+                Some((format!("{} →", self.told_there(id)), self.told(id, old)))
             };
             let back: Vec<_> = ids.iter().copied().filter(|id| older(id).is_some()).collect();
             let danger = self.danger_to_campaign(&back);
             let text = match (&ids[..], &back[..]) {
-                ([id], [_]) => format!("Русская версия старше: {}.{danger}", older(id).unwrap()),
+                ([_], [_]) => format!("Русская версия старше.{danger}"),
                 ([_], _) if self.catalog.russian => "Есть русская сборка".into(),
                 _ => danger.trim_start().into(),
             };
             let one = |id: &&str| {
-                let versions = older(id).map_or(String::new(), |v| format!(" {v}"));
-                format!("{}{versions}", self.catalog.name_of(id, ru))
+                let name = self.catalog.name_of(id, ru);
+                match older(id) {
+                    Some((from, to)) => {
+                        Point { text: format!("{name} {from}").into(), back: to.into() }
+                    }
+                    None => Point { text: name.into(), back: "".into() },
+                }
             };
             // The versions that change are all told.
-            let lines = if back.is_empty() || ids.len() == 1 {
-                list(&ids)
-            } else {
-                ids.iter().map(one).collect()
+            let points = match back.is_empty() {
+                true => points(list(&ids)),
+                false => model(ids.iter().map(one)),
             };
             let n = notice("english", &title, text, "switch all", self.other_way());
-            notices.push(Notice { points: points(lines), ..n });
+            notices.push(Notice { points, ..n });
         }
         let open = self.say("Открыть папку", "Open the folder");
         let tidy = self.say("Убрать лишнее", "Put it away");
@@ -1033,7 +1072,8 @@ impl State {
         let names = plan.put.iter().map(|p| {
             let name = self.catalog.mods[p.index].name(self.settings.ru);
             // There is one, but too old.
-            p.from.as_ref().map_or(name.into(), |_| format!("{name} {}", p.release.version))
+            let id = &self.catalog.mods[p.index].id;
+            p.from.as_ref().map_or(name.into(), |_| format!("{name} {}", self.told(id, &p.release)))
         });
         names.collect::<Vec<_>>().join(", ")
     }
@@ -1050,10 +1090,13 @@ impl State {
         match suspect {
             Suspect::Copies { id, keep, extra } => {
                 let differ = extra.iter().any(|(_, v)| *v != keep.1);
-                let told = |what: &str, (zip, v): &(String, String)| match (differ, ru) {
-                    (true, true) => format!("{what} версию {v}: {zip}"),
-                    (true, false) => format!("{what} version {v}: {zip}"),
-                    (false, _) => format!("{what} {zip}"),
+                let told = |what: &str, (zip, v): &(String, String)| {
+                    let tongue = self.tongue(self.installed.is_zip_in_russian(id, zip));
+                    match (differ, ru) {
+                        (true, true) => format!("{what} версию {v}{tongue}: {zip}"),
+                        (true, false) => format!("{what} version {v}{tongue}: {zip}"),
+                        (false, _) => format!("{what} {zip}"),
+                    }
                 };
                 let id = name(id);
                 let mut points = vec![told(self.say("Оставить", "Keep"), keep)];
@@ -1134,6 +1177,8 @@ impl State {
             !self.waiting(m, &held).is_empty() || !self.other_language(m).0.is_empty()
         };
         let switch = |m: &Mod| match self.waiting(m, &held).is_empty() {
+            // The update is in the right language itself.
+            true if self.act(m) == Act::Update && self.fits(&m.id, self.offered(m)) => "",
             true => self.other_language(m).1,
             false => self.say("На английский", "To English"),
         };
@@ -1141,13 +1186,17 @@ impl State {
             let act = self.act(m);
             let version = self.installed.version(&m.id).unwrap_or_default();
             // The version stays when only a part or our build of it is newer.
-            let offered = &self.offered(m).version;
-            let newer = match act {
-                Act::Update if version == offered => {
-                    self.say("есть новее", "updated").into()
+            let offered = self.offered(m);
+            let new = held.iter().flat_map(|h| &h.newer).find(|(id, ..)| *id == m.id);
+            let older = self.installed.older_in_russian(m, &self.catalog);
+            let (newer, costly) = match (act, new, older) {
+                (Act::Update, ..) if *version == offered.version => {
+                    (self.say("есть новее", "updated").into(), false)
                 }
-                Act::Update => format!("{} {offered}", self.say("есть", "new")),
-                _ => String::new(),
+                (Act::Update, ..) => (self.told(&m.id, offered), false),
+                (Act::There, Some((.., to)), _) => (format!("{to}{}", self.tongue(false)), true),
+                (Act::There, _, Some(old)) => (self.told(&m.id, old), true),
+                _ => (String::new(), false),
             };
             let trouble = match act {
                 Act::Repair => {
@@ -1160,8 +1209,9 @@ impl State {
                 id: m.id.as_str().into(),
                 switch: switch(m).into(),
                 name: m.name(ru).into(),
-                version: version.into(),
+                version: self.told_there(&m.id).into(),
                 newer: newer.into(),
+                costly,
                 note: self.note(m, &held).into(),
                 warns: waits(m),
                 trouble: trouble.into(),
@@ -1206,7 +1256,9 @@ impl State {
         ui.set_no_owned_way(way.into());
         ui.set_no_owned_button(way_name.into());
         ui.set_installed(self.mods_there() as i32);
-        ui.set_owned(model(mods.into_iter().map(owned)));
+        let mods: Vec<_> = mods.into_iter().map(owned).collect();
+        ui.set_owned_doubled(mods.iter().any(|o| o.act == Act::Update && !o.switch.is_empty()));
+        ui.set_owned(model(mods));
         ui.set_libraries(model(libraries.into_iter().map(owned)));
         ui.set_strangers(model(strangers));
         ui.set_gone(model(gone));
@@ -1252,25 +1304,19 @@ impl State {
             (n, false) => notes.push(format!("{} more in the zip", n)),
         }
         let has_russian = self.catalog.get(&r.id).is_some_and(|m| m.russian_build().is_some());
-        let is_other = r.in_russian != self.catalog.russian && (r.in_russian || has_russian);
-        if is_other {
-            notes.push(match r.in_russian {
-                true => self.say("на русском", "in Russian").into(),
-                false => self.say("на английском", "in English").into(),
-            });
-        }
         let now = self.installed.version(&r.id);
         // The language, told of here or at the one there, is how they differ.
         let differs = has_russian && r.in_russian != self.installed.is_in_russian(&r.id);
         if let Some(now) = now.filter(|now| !differs || *now != r.version) {
             let by_modified = !r.modified && self.installed.is_modified(&r.id);
+            let there = self.told_there(&r.id);
             notes.push(match (now == r.version, self.settings.ru) {
                 (true, true) if by_modified => "заменён модифицированным".into(),
                 (true, false) if by_modified => "replaced by a modified one".into(),
                 (true, true) => "заменён другой сборкой".into(),
                 (true, false) => "replaced by another build".into(),
-                (false, true) => format!("сейчас стоит {now}"),
-                (false, false) => format!("now there is {now}"),
+                (false, true) => format!("сейчас стоит {there}"),
+                (false, false) => format!("now there is {there}"),
             });
         }
         notes.join(", ")
@@ -1288,7 +1334,10 @@ impl State {
             Owned {
                 index: index.map_or(-1, |i| i as i32),
                 name: name.into(),
-                version: r.version.as_str().into(),
+                version: match m {
+                    Some(_) => format!("{}{}", r.version, self.tongue(r.in_russian)).into(),
+                    None => r.version.as_str().into(),
+                },
                 note: self.note_of_removed(&r).into(),
                 art: m.map(art).unwrap_or_default(),
                 act: m.map_or(Act::None, |m| self.act(m)),
@@ -1307,11 +1356,14 @@ impl State {
         let others = plan.put.iter().filter(|p| !is_its(&self.catalog.mods[p.index].id));
         let others = others.filter_map(|p| {
             let name = self.catalog.mods[p.index].name(self.settings.ru);
-            let to = &p.release.version;
+            let (id, to) = (&self.catalog.mods[p.index].id, &p.release.version);
             match &p.from {
                 Some(from) if from == to => None,
-                Some(from) => Some(format!("{name} {from} → {to}")),
-                None => Some(format!("{name} {to}")),
+                Some(_) => {
+                    let from = self.told_there(id);
+                    Some(format!("{name} {from} → {}", self.told(id, &p.release)))
+                }
+                None => Some(format!("{name} {}", self.told(id, &p.release))),
             }
         });
         let others: Vec<_> = others.collect();
@@ -1327,10 +1379,10 @@ impl State {
             |m: &Mod| matches!(self.installed.state(m, &self.catalog), Has::Outdated(_));
         let update = |(i, m): (usize, &Mod)| {
             let from = self.installed.version(&m.id).unwrap_or_default();
-            let to = &self.offered(m).version;
-            let versions = match from == to {
-                true => to.clone(),
-                false => format!("{from} → {to}"),
+            let to = self.offered(m);
+            let versions = match *from == to.version {
+                true => self.told(&m.id, to),
+                false => format!("{} → {}", self.told_there(&m.id), self.told(&m.id, to)),
             };
             let mut changes = changes(m, from, ru);
             if changes.is_empty() {
@@ -1452,7 +1504,7 @@ impl State {
         let is_newer = |v: &&str| compare(v, &m.release.version) == Some(Ordering::Greater);
         let newer = m.others.iter().map(|r| r.version.as_str()).find(is_newer);
         Some(match newer {
-            Some(v) => format!("{text}, новая {v} ещё не переведена"),
+            Some(v) => format!("{text}, новая {v} en ещё не переведена"),
             None => text.into(),
         })
     }
@@ -1588,14 +1640,17 @@ impl State {
         };
         let shot_rows = shot_rows(&shapes, place);
         let url = |u: &Option<String>| -> SharedString { u.as_deref().unwrap_or("").into() };
-        let (offered, there) = (&self.offered(m).version, self.installed.version(&m.id));
+        let (offered, there) = (self.offered(m), self.installed.version(&m.id));
         ui.set_page(Page {
             held: self.language_there(m, &self.held()),
             index: index as i32,
             name: m.name(ru).into(),
             summary: m.summary(ru).into(),
             original: if m.name(ru) == m.name(false) { "" } else { m.name(false) }.into(),
-            offered: if there == Some(offered) { "" } else { offered }.into(),
+            offered: match there == Some(&offered.version) {
+                true => "".into(),
+                false => self.told(&m.id, offered).into(),
+            },
             authors: model(m.authors().map(SharedString::from)),
             broken: self.trouble_of(m).into(),
             art: art(m),

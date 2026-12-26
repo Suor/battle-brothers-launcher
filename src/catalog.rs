@@ -182,6 +182,20 @@ impl Catalog {
         }
     }
 
+    /// Whether the mod's release, the newest for None, is in Russian for the game in it. What
+    /// translates others is too.
+    pub fn speaks_russian(&self, id: &str, release: Option<&Release>) -> bool {
+        let is_translated = |m: &Mod| {
+            let r = release.unwrap_or(&m.release);
+            r.russian.as_ref().is_some_and(|r| release.is_some() || !r.by.is_empty())
+        };
+        let translates = |m: &Mod| {
+            m.release.russian.as_ref().is_some_and(|r| r.by.iter().any(|by| by == id))
+        };
+        let is_so = || self.get(id).is_some_and(is_translated) || self.mods.iter().any(translates);
+        self.russian && is_so()
+    }
+
     /// The parts of a mod: those it requires, and those of its kind that require it.
     pub fn parts<'a>(&'a self, m: &'a Mod) -> impl Iterator<Item = &'a Mod> {
         self.mods.iter().filter(move |p| {

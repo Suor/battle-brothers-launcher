@@ -1,5 +1,5 @@
-import { Act, Art, Block, Card, HeldBack, Look, Mark, Notice, Owned, Page, Part, Row,
-    Shot, Tab, Update }
+import { Act, Art, Block, Card, HeldBack, Look, Mark, Notice, Owned, Page, Part, Point,
+    Row, Shot, Tab, Update }
     from "types.slint";
 import { Pics, Skin, Tr } from "theme.slint";
 import { Button, Dialog, Link, Shadow } from "widgets.slint";
@@ -15,7 +15,7 @@ import { SettingsView } from "settings.slint";
 import { Viewer } from "viewer.slint";
 
 export { Act, Art, Block, Card, HeldBack, Jobs, Look, Mark, Notice, Owned, Page, Part, Pics,
-    Row, Shot, Skin, Tab, Tr, Update }
+    Point, Row, Shot, Skin, Tab, Tr, Update }
 
 export component Launcher inherits Window {
     // "home", "mods", "catalog", "russian" or "settings"
@@ -25,6 +25,8 @@ export component Launcher inherits Window {
     in property <[Notice]> notices;
     in property <[string]> summary;
     in property <[Owned]> owned;
+    // Some of them has two buttons.
+    in property <bool> owned-doubled;
     in property <[Owned]> libraries;
     in property <[Owned]> strangers;
     in property <[Owned]> gone;
@@ -234,6 +236,7 @@ export component Launcher inherits Window {
             mods := ModsView {
                 visible: root.section == "mods" && !root.page-open;
                 mods: root.owned;
+                doubled: root.owned-doubled;
                 libraries: root.libraries;
                 strangers: root.strangers;
                 gone: root.gone;

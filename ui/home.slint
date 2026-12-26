@@ -67,11 +67,18 @@ component NoticeView inherits Framed {
                         color: Skin.dim;
                     }
                     Text {
-                        horizontal-stretch: 1;
-                        text: point;
+                        horizontal-stretch: point.back == "" ? 1 : 0;
+                        text: point.text;
                         font-size: 17px;
                         color: Skin.text;
                         wrap: word-wrap;
+                    }
+                    if point.back != "": Text {
+                        horizontal-stretch: 1;
+                        text: " " + point.back;
+                        font-size: 17px;
+                        color: Skin.danger;
+                        vertical-alignment: bottom;
                     }
                 }
             }

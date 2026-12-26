@@ -290,24 +290,43 @@ impl Installed {
         self.mods.get(id).into_iter().flatten().any(|(_, k)| k.3)
     }
 
+    pub fn is_zip_in_russian(&self, id: &str, zip: &str) -> bool {
+        self.mods.get(id).into_iter().flatten().any(|(z, k)| z.name == zip && k.3)
+    }
+
     /// Ids of the catalog's mods with a newer version than there is.
     pub fn outdated<'a>(&self, catalog: &'a Catalog) -> Vec<&'a str> {
         let is_old = |m: &&Mod| matches!(self.state(m, catalog), State::Outdated(_));
         catalog.mods.iter().filter(is_old).map(|m| m.id.as_str()).collect()
     }
 
+    fn is_absent(&self, id: &str) -> bool {
+        self.version(id).is_none() && !self.alike.contains_key(id)
+    }
+
+    /// Of what translates the mod and what that needs, the first that isn't there.
+    fn lack_to_translate<'a>(&self, m: &'a Mod, catalog: &'a Catalog) -> Option<&'a String> {
+        let by = m.release.russian.iter().flat_map(|r| &r.by);
+        let mut all = by.flat_map(|by| {
+            let needs = catalog.get(by).into_iter().flat_map(|b| &b.release.reqs);
+            [by].into_iter().chain(needs.map(|(id, _)| id))
+        });
+        all.find(|id| self.is_absent(id))
+    }
+
+    /// Whether the mod there speaks Russian: is a build in it or is translated by others there.
+    pub fn speaks_russian(&self, id: &str, catalog: &Catalog) -> bool {
+        self.is_in_russian(id)
+            || catalog.speaks_russian(id, None)
+                && catalog.get(id).is_none_or(|m| self.lack_to_translate(m, catalog).is_none())
+    }
+
     /// Mods that stay in English though there is a translation, by what it lacks to work.
     pub fn untranslated(&self, catalog: &Catalog) -> Vec<(String, Vec<String>)> {
         let mut found: Vec<(String, Vec<String>)> = vec![];
-        let is_absent = |id: &String| self.version(id).is_none() && !self.alike.contains_key(id);
-        let is_english = |m: &&Mod| !is_absent(&m.id) && !self.is_in_russian(&m.id);
+        let is_english = |m: &&Mod| !self.is_absent(&m.id) && !self.is_in_russian(&m.id);
         for m in catalog.mods.iter().filter(|m| catalog.russian && !m.part).filter(is_english) {
-            let by = m.release.russian.iter().flat_map(|r| &r.by);
-            let lack = by.flat_map(|by| {
-                let needs = catalog.get(by).into_iter().flat_map(|b| &b.release.reqs);
-                [by].into_iter().chain(needs.map(|(id, _)| id))
-            });
-            let Some(lack) = lack.into_iter().find(|id| is_absent(id)) else { continue };
+            let Some(lack) = self.lack_to_translate(m, catalog) else { continue };
             match found.iter_mut().find(|(id, _)| id == lack) {
                 Some((_, mods)) => mods.push(m.id.clone()),
                 None => found.push((lack.clone(), vec![m.id.clone()])),

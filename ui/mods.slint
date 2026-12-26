@@ -5,6 +5,8 @@ import { ActView, ArtView, Jobs } from "mod.slint";
 
 component OwnedView inherits Rectangle {
     in property <Owned> mod;
+    // Some mod in the list has two buttons.
+    in property <bool> doubled;
     property <bool> narrow: root.width < 700px;
     // Has room for empty columns, for the full ones to stand in line.
     property <bool> wide: root.width > 1000px;
@@ -13,6 +15,7 @@ component OwnedView inherits Rectangle {
         && root.mod.switch == "";
     // Its progress takes more than the button.
     property <bool> busy: root.mod.act == Act.busy || root.mod.act == Act.waits;
+    property <bool> both: root.mod.switch != "" && root.mod.act == Act.update;
     height: 62px;
     background: area.has-hover ? Skin.hover : transparent;
     area := TouchArea {
@@ -23,7 +26,8 @@ component OwnedView inherits Rectangle {
     HorizontalLayout {
         padding: 6px;
         spacing: 16px;
-        if root.mod.index >= 0: ArtView {
+        // With two buttons the name needs its place.
+        if root.mod.index >= 0 && !(root.narrow && root.both): ArtView {
             width: 100px;
             art: root.mod.art;
         }
@@ -51,7 +55,7 @@ component OwnedView inherits Rectangle {
             }
         }
         Text {
-            width: root.narrow ? self.preferred-width : 70px;
+            width: root.narrow ? self.preferred-width : 90px;
             text: root.mod.version;
             color: Skin.dim;
             vertical-alignment: center;
@@ -60,12 +64,14 @@ component OwnedView inherits Rectangle {
         if !root.narrow && (root.wide || root.mod.newer != ""): Text {
             width: root.busy ? 50px : 100px;
             text: root.busy ? "" : root.mod.newer;
-            color: Skin.new;
+            color: root.mod.costly ? Skin.danger : Skin.new;
             vertical-alignment: center;
             overflow: elide;
         }
         Rectangle {
-            width: root.busy ? 180px : root.wide ? 130px : root.removable ? 72px
+            width: root.doubled && root.wide ? 270px : root.both ? 246px
+                : root.mod.switch != "" && !root.wide && !root.busy ? 150px
+                : root.busy ? 180px : root.wide ? 130px : root.removable ? 72px
                 : root.mod.index < 0 && root.mod.gone == "" && root.mod.switch == "" ? 0px : 130px;
             if root.removable && (area.has-hover || remove.has-hover): Link {
                 text: Tr.s("Удалить", "Remove");
@@ -76,8 +82,9 @@ component OwnedView inherits Rectangle {
                 mouse-cursor: pointer;
                 clicked => { Jobs.remove(root.mod.index); }
             }
-            if root.mod.switch != "" && root.mod.act == Act.there: Button {
-                x: parent.width - self.width;
+            if root.mod.switch != "" && (root.mod.act == Act.there || root.mod.act == Act.update):
+            Button {
+                x: root.mod.act == Act.there ? parent.width - self.width : 0px;
                 text: root.mod.switch;
                 clicked => { Jobs.switch(root.mod.id); }
             }
@@ -100,6 +107,7 @@ component OwnedView inherits Rectangle {
 component Folded inherits VerticalLayout {
     in property <string> title;
     in property <[Owned]> mods;
+    in property <bool> doubled;
     // What a search finds isn't kept folded.
     in property <bool> searched;
     in-out property <bool> opened;
@@ -112,10 +120,12 @@ component Folded inherits VerticalLayout {
     }
     for m in root.open ? root.mods : []: OwnedView {
         mod: m;
+        doubled: root.doubled;
     }
 }
 
 export component ModsView inherits Rectangle {
+    in property <bool> doubled;
     in property <[Owned]> mods;
     in property <[Owned]> libraries;
     in property <[Owned]> strangers;
@@ -184,22 +194,26 @@ export component ModsView inherits Rectangle {
             alignment: start;
             for m in root.mods: OwnedView {
                 mod: m;
+                doubled: root.doubled;
             }
             Folded {
                 title: Tr.s("Удалённые и заменённые", "Removed and replaced");
                 mods: root.gone;
                 searched: root.query != "";
+                doubled: root.doubled;
                 opened: true;
             }
             Folded {
                 title: Tr.s("Библиотеки", "Libraries");
                 mods: root.libraries;
                 searched: root.query != "";
+                doubled: root.doubled;
             }
             Folded {
                 title: Tr.s("Нет в каталоге", "Not in the catalog");
                 mods: root.strangers;
                 searched: root.query != "";
+                doubled: root.doubled;
             }
         }
     }
