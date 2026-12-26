@@ -14,7 +14,7 @@ use std::{
     path::{Path, PathBuf},
     process::Command,
     thread,
-    time::UNIX_EPOCH,
+    time::{SystemTime, UNIX_EPOCH},
 };
 
 const ARCHIVE: &str = "data_001.dat";
@@ -133,6 +133,38 @@ impl Hashes {
             home::save(&self.kept, &self.all)?;
         }
         Ok(())
+    }
+}
+
+/// Sizes and times of all that matters in the game's folder and among the zips taken away.
+#[derive(Clone, Default, PartialEq)]
+pub struct Glance(BTreeMap<PathBuf, (u64, SystemTime)>);
+
+impl Glance {
+    pub fn at(data: Option<&Path>, home: &Path) -> Self {
+        let inside = |dir: &Path| {
+            let files = fs::read_dir(dir).into_iter().flatten().flatten();
+            files.map(|f| f.path()).collect::<Vec<_>>()
+        };
+        let mut paths = vec![];
+        if let Some(data) = data {
+            paths.extend(data.parent().map(|dir| dir.join("win32/BattleBrothers.exe")));
+            paths.extend(inside(data));
+            paths.extend(inside(&data.join(FONTS)).iter().flat_map(|d| inside(d)));
+        }
+        paths.extend(inside(&home.join("replaced")).iter().flat_map(|d| inside(d)));
+        let told = |path: PathBuf| {
+            let meta = path.metadata().ok()?;
+            Some((path, (meta.len(), meta.modified().ok()?)))
+        };
+        Self(paths.into_iter().filter_map(told).collect())
+    }
+
+    /// Whether what differs from the old look can be read: Windows locks a file being copied.
+    pub fn is_free(&self, old: &Glance) -> bool {
+        let changed = self.0.iter().filter(|(path, told)| old.0.get(*path) != Some(told));
+        let mut files = changed.map(|(path, _)| path).filter(|path| path.is_file());
+        files.all(|path| fs::File::open(path).is_ok())
     }
 }
 
@@ -339,6 +371,32 @@ mod tests {
         assert_eq!(zips(&t.path("data"), &t.path("")).unwrap()[0].sha, "remembered");
         t.put("data/b.ZIP", "abcd");
         assert_eq!(zips(&t.path("data"), &t.path("")).unwrap()[0].sha.len(), 64);
+    }
+
+    #[test]
+    fn a_look_tells_of_changes() {
+        let t = Temp::new();
+        t.put("game/data/a.zip", "a");
+        t.put("game/data/gfx/fonts/family/font.ttf", "");
+        t.put("replaced/day/old.zip", "");
+        let look = || Glance::at(Some(&t.path("game/data")), &t.path(""));
+        let was = look();
+        let is_same = |change: &dyn Fn()| {
+            let before = look();
+            change();
+            look() == before
+        };
+        let remove = |path: &str| fs::remove_file(t.path(path)).unwrap();
+        let same = [
+            is_same(&|| ()),
+            is_same(&|| t.put("game/data/b.zip", "")),
+            is_same(&|| t.put("game/data/a.zip", "ab")),
+            is_same(&|| remove("game/data/gfx/fonts/family/font.ttf")),
+            is_same(&|| remove("replaced/day/old.zip")),
+            is_same(&|| t.put("other/c.zip", "")),
+        ];
+        assert_eq!(same, [true, false, false, false, false, true]);
+        assert_eq!(look().is_free(&was), true);
     }
 
     #[test]

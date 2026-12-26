@@ -33,7 +33,7 @@ use about::About;
 use catalog::Catalog;
 use engine::Engine;
 use failure::Failure;
-use game::Zip;
+use game::{Glance, Zip};
 use home::Settings;
 use jobs::{Deed, Running, Task};
 use pictures::Pictures;
@@ -48,7 +48,7 @@ use std::{
     fs,
     path::{Path, PathBuf},
     sync::{
-        Arc,
+        Arc, Mutex,
         atomic::{AtomicBool, Ordering::Relaxed},
     },
     thread,
@@ -161,6 +161,16 @@ struct App {
     pictures: Pictures,
     /// The game's folder is being changed.
     swapping: Arc<AtomicBool>,
+    /// The game's folder set and how all looked when last read.
+    seen: Arc<Mutex<Option<(String, Glance)>>>,
+}
+
+/// The game's data/, "" is for one to be found.
+fn data_at(set: &str) -> Option<PathBuf> {
+    match set {
+        "" => game::find().into_iter().next(),
+        dir => game::data_of(Path::new(dir)),
+    }
 }
 
 /// In the window's thread, unless the window is gone.
@@ -348,15 +358,14 @@ impl App {
             s.game().to_string()
         };
         let (home, swapping) = (self.home.clone(), self.swapping.clone());
+        let seen = self.seen.clone();
         thread::spawn(move || {
             if !swapping.load(Relaxed) {
                 // What a running game holds waits for the next time.
                 let _ = install::finish_swap(&home);
             }
-            let data = match set.as_str() {
-                "" => game::find().into_iter().next(),
-                dir => game::data_of(Path::new(dir)),
-            };
+            let data = data_at(&set);
+            *seen.lock().unwrap() = Some((set, Glance::at(data.as_deref(), &home)));
             let about = data.as_ref().map(|d| about::read(d)).unwrap_or_default();
             let zips = data.as_ref().map_or(Ok(vec![]), |d| game::zips(d, &home));
             let texts = data.as_ref().and_then(|d| game::texts(d, &home).ok()).unwrap_or_default();
@@ -376,6 +385,29 @@ impl App {
                 app.show();
                 then(app);
             });
+        });
+    }
+
+    /// Reads the game's folder again when somebody else changes it.
+    fn watch(&self) {
+        let (home, seen) = (self.home.clone(), self.seen.clone());
+        thread::spawn(move || {
+            let mut last = Glance::default();
+            loop {
+                thread::sleep(Duration::from_secs(1));
+                let Some((set, old)) = seen.lock().unwrap().clone() else { continue };
+                let look = Glance::at(data_at(&set).as_deref(), &home);
+                // One being copied still grows.
+                if look != old && look == last && look.is_free(&old) {
+                    later(|app| {
+                        let is_idle = app.state.borrow().running.is_none();
+                        if is_idle {
+                            app.scan(|_| {});
+                        }
+                    });
+                }
+                last = look;
+            }
         });
     }
 
@@ -963,6 +995,7 @@ fn main() -> Result<(), slint::PlatformError> {
         state: RefCell::new(state),
         pictures,
         swapping: Arc::default(),
+        seen: Arc::default(),
     }));
     let app: &'static App = app;
     APP.with(|a| a.set(app)).ok().unwrap();
@@ -994,6 +1027,7 @@ fn main() -> Result<(), slint::PlatformError> {
     app.renew();
     app.look_for_engine();
     app.scan(|_| {});
+    app.watch();
     #[cfg(windows)]
     let _clock = window::keep_pace(&ui);
     #[cfg(target_os = "linux")]
