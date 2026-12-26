@@ -236,7 +236,7 @@ impl Installed {
             let zip = &one.1;
             let mods = in_zip(zip, catalog);
             let main = main_of(zip, &mods, catalog);
-            if let Some(k) = main.filter(|k| !gone.iter().any(|(_, g)| g.0 == k.0)) {
+            if let Some(k) = main.filter(|k| !gone.iter().any(|(_, g)| g.0 == k.0 && g.3 == k.3)) {
                 gone.push((one, k.clone()));
             }
         }
@@ -246,7 +246,10 @@ impl Installed {
             .map(|((path, zip), k)| {
                 let own = zip.mods.iter().find(|r| r.id == k.0);
                 let parts = catalog.get(&k.0).into_iter().flat_map(|m| catalog.parts(m));
-                let parts = parts.filter_map(|p| gone.iter().find(|(_, g)| g.0 == p.id));
+                let parts = parts.filter_map(|p| {
+                    let same = gone.iter().find(|(_, g)| g.0 == p.id && g.3 == k.3);
+                    same.or_else(|| gone.iter().find(|(_, g)| g.0 == p.id))
+                });
                 let zips: Vec<_> = [(path, zip)]
                     .into_iter()
                     .chain(parts.map(|(one, _)| (&one.0, &one.1)))
@@ -313,20 +316,6 @@ impl Installed {
         found
     }
 
-    /// Mods in English that are in Russian only within a zip of several mods, by that zip.
-    pub fn only_packed<'a>(&self, catalog: &'a Catalog) -> Vec<(&'a str, Vec<&'a str>)> {
-        let mut found: Vec<(&str, Vec<&str>)> = vec![];
-        let is_english = |m: &&Mod| self.version(&m.id).is_some() && !self.is_in_russian(&m.id);
-        for m in catalog.mods.iter().filter(|_| catalog.russian).filter(is_english) {
-            let Some((_, zip)) = &m.russian_in else { continue };
-            match found.iter_mut().find(|(z, _)| z == zip) {
-                Some((_, ids)) => ids.push(&m.id),
-                None => found.push((zip, vec![&m.id])),
-            }
-        }
-        found
-    }
-
     /// The best release that fits the spec and what there is: what it needs may be updated for
     /// it, but not taken back to an older version.
     pub fn pick<'a>(&self, m: &'a Mod, spec: &str, catalog: &Catalog) -> Option<&'a Release> {
@@ -376,6 +365,20 @@ impl Installed {
         let there = self.version(&m.id).filter(|_| !self.is_in_russian(&m.id))?;
         let is_older = |r: &&Release| compare(&r.version, there) == Some(Ordering::Less);
         m.russian_build().filter(|r| catalog.russian && !is_older(r))
+    }
+
+    /// The build in Russian of a mod in English, when it is older and those there work with it.
+    pub fn older_in_russian<'a>(&self, m: &'a Mod, catalog: &Catalog) -> Option<&'a Release> {
+        let there = self.version(&m.id).filter(|_| !self.is_in_russian(&m.id))?;
+        let old = m.russian_build().filter(|_| catalog.russian)?;
+        let fits = |user: &Mod| {
+            let there = self.version(&user.id);
+            let there = there.map(|v| user.of_version(v).unwrap_or(&user.release));
+            let mut reqs = there.into_iter().flat_map(|r| &r.reqs);
+            reqs.all(|(id, spec)| *id != m.id || matches(&old.version, spec) != Some(false))
+        };
+        let is_older = compare(&old.version, there) == Some(Ordering::Less);
+        (is_older && catalog.mods.iter().all(fits)).then_some(old)
     }
 
     /// The mod in Russian and all that become English along with it, for the game in English.
@@ -984,27 +987,31 @@ mod tests {
     }
 
     #[test]
-    fn in_russian_only_in_a_pack() {
-        let of = |id| entry(id, "2", "base", "", "");
-        let mut c = catalog(&[of("frame"), of("tool"), of("plain")], &[]);
-        for i in [0, 1] {
-            c.mods[i].russian_in = Some(("1".into(), "all-russian.zip".into()));
+    fn older_in_russian() {
+        let of = |id, reqs| entry(id, "2", "base", reqs, "");
+        let user = of("user", "frame>=1 tool>=1.5");
+        let all = [of("frame", ""), of("tool", ""), user, of("same", "")];
+        let mut c = catalog(&all, &[]);
+        for (i, version) in [(0, "1"), (1, "1"), (3, "2")] {
+            let russian = Some(Russian { by: vec![], machine: false });
+            let release = Release { version: version.into(), russian, ..c.mods[i].release.clone() };
+            c.mods[i].others.push(release);
         }
-        c.russian = true;
-        let zips = [("frame", "2"), ("tool", "2"), ("plain", "2")];
-        let english = there(&zips, &c);
-        assert_eq!(english.only_packed(&c), [("all-russian.zip", vec!["frame", "tool"])]);
-        let one = |id: &str| Registered {
-            id: id.into(),
-            version: "1".into(),
-            name: String::new(),
+        c.speak(true);
+        let told = |ids: &[&str], c: &Catalog| {
+            let there = there(&ids.iter().map(|id| (*id, "2")).collect::<Vec<_>>(), c);
+            let older = c.mods.iter().filter(|m| there.older_in_russian(m, c).is_some());
+            older.map(|m| m.id.clone()).collect::<Vec<_>>()
         };
-        let mods = ["frame", "tool"].map(one).to_vec();
-        let name = "all-russian.zip".to_string();
-        let packed = Installed::new(&[Zip { sha: name.clone(), name, mods }], &c);
-        assert_eq!(packed.only_packed(&c), []);
-        c.russian = false;
-        assert_eq!(english.only_packed(&c), []);
+        assert_eq!(told(&["frame", "tool", "same"], &c), ["frame", "tool"]);
+        assert_eq!(told(&["frame", "tool", "user"], &c), ["frame"]);
+        let english = there(&[("frame", "2")], &c);
+        let plan = Plan::russian(&["frame"], &english, &c);
+        let want = told_of(&["frame from 2"], &["frame.zip 2"], &[]);
+        assert_eq!(super::tests::told(&plan, &c), want);
+        assert_eq!(plan.put[0].release.version, "1");
+        c.speak(false);
+        assert_eq!(told(&["frame"], &c), Vec::<String>::new());
     }
 
     #[test]
@@ -1115,6 +1122,13 @@ mod tests {
         let gone = Installed::default().removed(&kept, &c);
         let gone: Vec<_> = gone.iter().map(|r| (r.id.as_str(), r.modified)).collect();
         assert_eq!(gone, [("useful", true), ("own", true)]);
+        // Those in each language are told of apart.
+        let both = ["useful-russian.zip", "useful_2.zip", "useful_1.zip"];
+        let both = both.map(|name| (PathBuf::from(name), zip(name, &["useful"])));
+        let both = Installed::default().removed(&both, &c);
+        let told = both.iter().map(|r| (r.zips[0].to_str().unwrap(), r.in_russian));
+        let both: Vec<_> = told.collect();
+        assert_eq!(both, [("useful-russian.zip", true), ("useful_2.zip", false)]);
         // Another zip of it is there now.
         let other = Installed::new(&[zip("useful_3.zip", &["useful", "beside"])], &c);
         let [_, back] = other.removed(&kept, &c).try_into().unwrap();

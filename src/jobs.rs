@@ -6,7 +6,7 @@ use crate::{
     home,
     install::Job,
     later,
-    plan::{Plan, Problem},
+    plan::{Plan, Problem, Removed},
     translation, view,
 };
 use serde::{Deserialize, Serialize};
@@ -55,6 +55,11 @@ pub struct Running {
     stop: Arc<AtomicBool>,
 }
 
+/// By which one removed is told from another of the same mod.
+pub fn language(in_russian: bool) -> &'static str {
+    if in_russian { "ru" } else { "en" }
+}
+
 impl Task {
     pub fn plan(&self, s: &State) -> Plan {
         let ids: Vec<_> = self.ids.iter().map(String::as_str).collect();
@@ -70,7 +75,10 @@ impl Task {
             Deed::RemovePart => translation::remove(ids[0], &s.texts),
             Deed::Tidy => Plan::tidy(&ids, &s.installed),
             Deed::Restore => {
-                let removed = s.removed().into_iter().find(|r| r.id == ids[0]);
+                let is_it = |r: &Removed| {
+                    r.id == ids[0] && ids.get(1).is_none_or(|l| *l == language(r.in_russian))
+                };
+                let removed = s.removed().into_iter().find(is_it);
                 removed.map_or_else(Plan::default, |r| Plan::restore(r, &s.installed, &s.catalog))
             }
         }
@@ -93,7 +101,7 @@ impl Task {
         let is_left = |id: &&String| {
             let m = catalog.get(id);
             match self.deed {
-                Deed::Russian => m.is_some_and(|m| there.in_russian(m, catalog).is_some()),
+                Deed::Russian => m.is_some() && !there.is_in_russian(id),
                 Deed::English => m.is_some_and(|m| !there.in_english(m, catalog).is_empty()),
                 Deed::Install => m.is_some() && there.version(id).is_none(),
                 Deed::Remove => there.version(id).is_some(),

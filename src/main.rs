@@ -526,6 +526,22 @@ impl App {
             "go on" => self.go_on(true),
             "drop" => self.go_on(false),
             "restart" => self.restart(),
+            "renew" => {
+                self.state.borrow_mut().renewal = None;
+                self.show();
+                self.renew();
+            }
+            "show data" => {
+                let data = self.state.borrow().data.clone();
+                if let Some(Err(e)) = data.map(|d| game::show_dir(&d)) {
+                    self.state.borrow_mut().trouble = e.to_string();
+                    self.show();
+                }
+            }
+            "take back" => {
+                let ids = self.state.borrow().to_take_back();
+                self.ask(ids, Deed::Russian);
+            }
             "switch all" => {
                 let s = self.state.borrow();
                 let deed = if s.catalog.russian { Deed::Russian } else { Deed::English };
@@ -557,8 +573,11 @@ impl App {
     fn switch(&self, id: &str) {
         let s = self.state.borrow();
         let (installed, catalog) = (&s.installed, &s.catalog);
-        let held = installed.held(catalog).into_iter().find(|h| h.ids[0] == id);
-        let russian = catalog.get(id).and_then(|m| installed.in_russian(m, catalog)).is_some();
+        let held = installed.held(catalog).into_iter().find(|h| h.ids.iter().any(|i| i == id));
+        let russian = catalog.get(id).is_some_and(|m| {
+            let same = installed.in_russian(m, catalog);
+            same.or_else(|| installed.older_in_russian(m, catalog)).is_some()
+        });
         let mut along = catalog.get(id).map_or(vec![], |m| installed.in_english(m, catalog));
         // The one asked for names the task.
         along.sort_by_key(|i| i != id);
@@ -843,7 +862,10 @@ fn on(ui: &Launcher) {
     let jobs = ui.global::<Jobs>();
     jobs.on_install(|i| run(|app| app.ask(vec![app.id_at(i)], Deed::Install)));
     jobs.on_remove(|i| run(|app| app.ask(vec![app.id_at(i)], Deed::Remove)));
-    jobs.on_restore(|id| run(|app| app.ask(vec![id.into()], Deed::Restore)));
+    jobs.on_restore(|gone| {
+        let ids = gone.split('/').map(str::to_string).collect();
+        run(|app| app.ask(ids, Deed::Restore));
+    });
     jobs.on_switch(|id| run(|app| app.switch(&id)));
     jobs.on_cancel(|i| run(|app| app.cancel(&app.id_at(i))));
     jobs.on_by(|author| run(|app| app.show_by(&author)));
