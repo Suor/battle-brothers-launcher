@@ -45,6 +45,14 @@ pub fn model<T: Clone + 'static>(items: impl IntoIterator<Item = T>) -> ModelRc<
     ModelRc::new(VecModel::from_iter(items))
 }
 
+/// The only one after a space, several each on its own line.
+fn listed<T: std::fmt::Display>(names: &[T]) -> String {
+    match names {
+        [name] => format!(" {name}"),
+        _ => names.iter().map(|name| format!("\n•  {name}")).collect(),
+    }
+}
+
 pub fn part_name(id: &str, ru: bool) -> &'static str {
     match (id, ru) {
         ("text", true) => "Текст игры",
@@ -491,10 +499,10 @@ impl State {
                 true => text.into(),
                 false => {
                     let along = self.say(
-                        "Вместе с ним английскими станут",
+                        "Вместе с ним английскими станут:",
                         "These become English along with it:",
                     );
-                    format!("{text} {along} {}.", others.join(", "))
+                    format!("{text} {along}{}", listed(&others))
                 }
             };
             return HeldBack {
@@ -545,18 +553,24 @@ impl State {
             1 => format!("{from} → {to}"),
             _ => format!("{} {from} → {to}", name(id)),
         });
-        let newer = newer.collect::<Vec<_>>().join(", ");
-        let wait = self.say("пока без русского", "not in Russian yet");
+        let newer: Vec<_> = newer.collect();
+        let newer = match &newer[..] {
+            [one] => format!("{one}, {}. ", self.say("пока без русского", "not in Russian yet")),
+            _ => {
+                let wait = self.say("Пока без русского:", "Not in Russian yet:");
+                format!("{wait}{}\n", listed(&newer))
+            }
+        };
         let others = h.ids.len() - 1;
         let along = match (others, self.settings.ru) {
             (0, _) => String::new(),
             (_, true) => format!(
-                " Они связаны с русской сборкой, поэтому английскими станут все сразу: {} и ещё \
+                "Они связаны с русской сборкой, поэтому английскими станут все сразу: {} и ещё \
                  модов: {others}.",
                 name(&h.ids[0])
             ),
             (_, false) => format!(
-                " They are bound to the Russian build, so all become English at once: {} and \
+                "They are bound to the Russian build, so all become English at once: {} and \
                  {others} more.",
                 name(&h.ids[0])
             ),
@@ -565,7 +579,7 @@ impl State {
         HeldBack {
             index: index as i32,
             id: h.ids[0].as_str().into(),
-            text: format!("{newer}, {wait}.{along}").into(),
+            text: format!("{newer}{along}").trim_end().into(),
             button: self.say("Перейти на английский", "Switch to English").into(),
             act: self.act(&self.catalog.mods[index]),
         }
@@ -590,6 +604,7 @@ impl State {
             button: button.into(),
             ..Notice::default()
         };
+        let points = |lines: Vec<String>| model(lines.iter().map(|l| l.as_str().into()));
         let mut notices = vec![];
         match &self.renewal {
             Some(Renewal::Coming) => {
@@ -621,12 +636,14 @@ impl State {
         };
         let left: Vec<_> = self.left.iter().filter(|_| is_known).filter(is_left).collect();
         if !left.is_empty() {
-            let names = left.iter().map(|t| t.name(self)).collect::<Vec<_>>().join(", ");
+            let names = left.iter().map(|t| t.name(self).to_string()).collect();
             let title = self.say("Не закончено в прошлый раз", "Not finished the last time");
+            let go_on = self.say("Продолжить", "Go on");
             notices.push(Notice {
                 other_id: "drop".into(),
                 other: self.say("Не надо", "Forget it").into(),
-                ..notice("unfinished", title, names, "go on", self.say("Продолжить", "Go on"))
+                points: points(names),
+                ..notice("unfinished", title, String::new(), "go on", go_on)
             });
         }
         if self.scanned && self.data.is_none() {
@@ -675,16 +692,18 @@ impl State {
             false => self.say(ru_many, many),
         };
         let stay = |n| verb(n, "остаётся", "остаются", "stays", "stay");
-        let list = |ids: &[&str]| {
-            let names: Vec<_> = ids.iter().map(|id| self.catalog.name_of(id, ru)).collect();
-            let shown = if names.len() > TOLD + 1 { TOLD } else { names.len() };
-            let more = match names.len() - shown {
-                0 => String::new(),
-                n => format!(" {} {n}", self.say("и ещё", "and")),
-            };
-            let end = if more.is_empty() || ru { "" } else { " more" };
-            format!("{}{more}{end}", names[..shown].join(", "))
+        let named = |ids: &[&str], more: &str| -> Vec<String> {
+            let shown = if ids.len() > TOLD + 1 { TOLD } else { ids.len() };
+            let name = |id: &&str| format!("{}{more}", self.catalog.name_of(id, ru));
+            let mut names: Vec<_> = ids[..shown].iter().map(name).collect();
+            if shown < ids.len() {
+                let n = ids.len() - shown;
+                names.push(if ru { format!("и ещё {n}{more}") } else { format!("{n} more{more}") });
+            }
+            names
         };
+        // The only one is named in the title.
+        let list = |ids: &[&str]| if ids.len() > 1 { named(ids, "") } else { vec![] };
         for (lacks, mods) in broken {
             let is_same = |id: &str| lacks.split(", ").any(|l| l == self.catalog.name_of(id, ru));
             let same = untranslated.iter().position(|(id, _)| is_same(id));
@@ -697,17 +716,14 @@ impl State {
             let without = lacks.replace(", ", self.say(" и ", " and "));
             let without = format!("{} {without}", self.say("без", "without"));
             let title = format!("{} {fails} {without}", subject(&ids));
-            let mut text = if ids.len() > 1 { list(&ids) } else { String::new() };
+            let mut names = list(&ids);
             if let Some(at) = same {
                 let ids = untranslated.remove(at).1;
                 let ids: Vec<_> = ids.iter().map(String::as_str).collect();
-                let stay = match ru {
-                    true => format!("Ещё на английском {} {}", stay(ids.len()), list(&ids)),
-                    false => format!("Not in Russian either: {}", list(&ids)),
-                };
-                text = if text.is_empty() { stay } else { format!("{text}.\n{stay}") };
+                names.extend(named(&ids, self.say(": на английском", ": in English")));
             }
-            notices.push(notice("warning", &title, text, first, put));
+            let n = notice("warning", &title, String::new(), first, put);
+            notices.push(Notice { points: points(names), ..n });
         }
         for (by, ids) in &untranslated {
             let ids: Vec<_> = ids.iter().map(String::as_str).collect();
@@ -717,8 +733,8 @@ impl State {
                 true => format!("{who} без {by_name} {stay} на английском"),
                 false => format!("{who} {stay} in English without {by_name}"),
             };
-            let text = if ids.len() > 1 { list(&ids) } else { String::new() };
-            notices.push(notice("english", &title, text, by, put));
+            let n = notice("english", &title, String::new(), by, put);
+            notices.push(Notice { points: points(list(&ids)), ..n });
         }
         // The fonts come along with the texts.
         let is_english = ru
@@ -738,11 +754,10 @@ impl State {
             };
             let text = match ids.len() {
                 1 if self.catalog.russian => "Есть русская сборка".into(),
-                1 => String::new(),
-                _ => list(&ids),
+                _ => String::new(),
             };
-            let button = self.other_way();
-            notices.push(notice("english", &title, text, "switch all", button));
+            let n = notice("english", &title, text, "switch all", self.other_way());
+            notices.push(Notice { points: points(list(&ids)), ..n });
         }
         let back = self.to_take_back();
         if !back.is_empty() {
@@ -757,21 +772,20 @@ impl State {
                 let there = self.installed.version(id).unwrap();
                 format!("{} {there} → {}", self.catalog.name_of(id, ru), old.version)
             };
-            let changes: Vec<_> = ids.iter().map(one).collect();
-            let text = format!("{}.{}", changes.join(", "), self.danger_to_campaign(&ids));
-            notices.push(notice("english", &title, text, "take back", self.other_way()));
+            let text = self.danger_to_campaign(&ids).trim_start().into();
+            let n = notice("english", &title, text, "take back", self.other_way());
+            notices.push(Notice { points: points(ids.iter().map(one).collect()), ..n });
         }
         let open = self.say("Открыть папку", "Open the folder");
         let tidy = self.say("Убрать лишнее", "Put it away");
         for suspect in suspects(&self.installed) {
-            let (title, text, points, spare) = self.suspect_text(&suspect);
+            let (title, text, lines, spare) = self.suspect_text(&suspect);
             let (id, button) = match spare.is_empty() {
                 true => ("show data".into(), open),
                 false => (format!("tidy {spare}"), tidy),
             };
-            let points = model(points.iter().map(|p| p.as_str().into()));
             let n = notice("warning", &title, text, &id, button);
-            notices.push(Notice { points, ..n });
+            notices.push(Notice { points: points(lines), ..n });
         }
         let version = self.about.version.as_deref();
         if is_english {
@@ -1076,16 +1090,24 @@ impl State {
                 (title, text, vec![], zip.clone())
             }
             Suspect::Mixed { ids, zips: [a, b] } => {
-                let ids = ids.iter().map(name).collect::<Vec<_>>().join(", ");
+                let ids: Vec<_> = ids.iter().map(name).collect();
+                let of = if ids.len() == 1 { listed(&ids) } else { String::new() };
                 let title = one(
-                    format!("Два архива с разными версиями: {ids}"),
-                    format!("Two zips with different versions of {ids}"),
+                    format!("Два архива с разными версиями{}", of.replacen(' ', ": ", 1)),
+                    match of.is_empty() {
+                        true => "Two zips with different versions of the same mods".into(),
+                        false => format!("Two zips with different versions of{of}"),
+                    },
                 );
                 let text = self.say(
                     "Игра перемешает их файлы, оставьте один из архивов.",
                     "The game will mix their files, keep one of them.",
                 );
-                (title, text.into(), vec![a.clone(), b.clone()], String::new())
+                let text = match ids.len() {
+                    1 => text.into(),
+                    _ => format!("{}{}\n{text}", self.say("В обоих:", "In both:"), listed(&ids)),
+                };
+                (title, text, vec![a.clone(), b.clone()], String::new())
             }
         }
     }
@@ -1298,10 +1320,10 @@ impl State {
                 None => Some(format!("{name} {to}")),
             }
         });
-        let others = others.collect::<Vec<_>>().join(", ");
+        let others: Vec<_> = others.collect();
         match others.is_empty() {
-            true => others,
-            false => format!("{} {others}", self.say("Вместе с ним:", "Along with it:")),
+            true => String::new(),
+            false => format!("{}{}", self.say("Вместе с ним:", "Along with it:"), listed(&others)),
         }
     }
 
@@ -1605,7 +1627,7 @@ impl State {
         let (ru, catalog) = (self.settings.ru, &self.catalog);
         let name = |id: &str| catalog.name_of(id, ru).to_string();
         let one = |r: String, e: String| if ru { r } else { e };
-        let list = |ids: &[String]| ids.iter().map(|id| name(id)).collect::<Vec<_>>().join(", ");
+        let list = |ids: &[String]| listed(&ids.iter().map(|id| name(id)).collect::<Vec<_>>());
         match p {
             Problem::Broken { id, why } => {
                 let id = name(id);
@@ -1661,39 +1683,38 @@ impl State {
                 one(
                     match is_one {
                         true => format!(
-                            "Мод {all} станет английским. Русскую сборку можно вернуть в «Моих \
+                            "Мод{all} станет английским. Русскую сборку можно вернуть в «Моих \
                              модах»."
                         ),
                         false => format!(
-                            "Станут английскими: {all}. Русские сборки можно вернуть в «Моих \
-                             модах»."
+                            "Русские сборки можно вернуть в «Моих модах». Станут английскими:{all}"
                         ),
                     },
                     format!(
-                        "In Russian now, will be in English: {all}. The Russian builds can be \
-                         restored in “My mods”."
+                        "The Russian builds can be restored in “My mods”. In Russian now, will be \
+                         in English:{all}"
                     ),
                 )
             }
             Problem::Modified { ids } => one(
                 format!(
-                    "Вместо изменённой сборки встанет обычная: {}. Прежнюю можно вернуть в \
-                     «Моих модах».",
+                    "Изменённую сборку можно будет вернуть в «Моих модах». Вместо неё встанет \
+                     обычная:{}",
                     list(ids)
                 ),
                 format!(
-                    "The usual build takes the place of a modified one: {}. The modified one can \
-                     be restored in “My mods”.",
+                    "A modified build can be restored in “My mods”. The usual one takes its \
+                     place:{}",
                     list(ids)
                 ),
             ),
             Problem::Together { id, with } => {
                 let own = |id: &String| self.installed.name_of(id).map(str::to_string);
                 let with = with.iter().map(|id| own(id).unwrap_or_else(|| name(id).to_string()));
-                let (id, with) = (name(id), with.collect::<Vec<_>>().join(", "));
+                let (id, with) = (name(id), listed(&with.collect::<Vec<_>>()));
                 one(
-                    format!("Вместе с модом {id} уйдут другие из того же архива: {with}."),
-                    format!("Mods of the same zip go along with {id}: {with}."),
+                    format!("Вместе с модом {id} уйдут другие из того же архива:{with}"),
+                    format!("Mods of the same zip go along with {id}:{with}"),
                 )
             }
             Problem::Lookalike { id, zip } => {
