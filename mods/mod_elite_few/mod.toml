@@ -2,8 +2,6 @@ category = "content"
 added = 2026-12-24
 fits = {add = true, remove = false, legends = true, reforged = true}
 nexus = 665
-# The Russian build is of 2.5.0, half a year older
-russian = false
 banner = "elite-few-header.png"
 name = "Отборные бойцы (обновлённый)"
 summary = """\
