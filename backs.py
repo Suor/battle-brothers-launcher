@@ -128,6 +128,16 @@ def parchment(ui):
     return whole
 
 
+def sheet(torn):
+    """The one things lie on: on its side, with the grain of a paper."""
+    whole = torn.transpose(Image.ROTATE_90).resize((1160, 640), Image.LANCZOS)
+    grain = noise(SIZE, 4).crop((0, 0, *whole.size))
+    soft = ImageChops.soft_light(whole.convert("RGB"), Image.merge("RGB", [grain] * 3))
+    paper = Image.blend(whole.convert("RGB"), soft, 0.4)
+    paper.putalpha(whole.getchannel("A"))
+    return paper
+
+
 def noise(size, seed, blur=0):
     """Scaled up to the background."""
     grey = Image.frombytes("L", size, random.Random(seed).randbytes(size[0] * size[1]))
@@ -180,8 +190,12 @@ def small(ui, out):
     wood.paste(half, (0, 0))
     wood.paste(ImageOps.mirror(half), (half.width, 0))
     backs = {b.stem[5:]: Image.open(b) for b in out.glob("back_*.jpg")}
-    for name, back in {"wood": wood, **backs}.items():
-        ImageOps.fit(back, (304, 190)).save(out / f"small_{name}.jpg", quality=92)
+    for name, back in {"wood": wood, "parchment": wood, **backs}.items():
+        back = ImageOps.fit(back, (304, 190))
+        if name == "parchment":
+            paper = Image.open(out / "sheet_parchment.png").resize((244, 160), Image.LANCZOS)
+            back.paste(paper, (48, 18), paper)
+        back.save(out / f"small_{name}.jpg", quality=92)
 
 
 def main(ui, out):
@@ -213,15 +227,15 @@ def main(ui, out):
         tinted_panel(ui, (6, 6, 6), tint).save(out / f"panel_{name}.png")
     for name, (*_, tints) in MATERIALS.items():
         tinted_panel(ui, *tints).save(out / f"panel_{name}.png")
-    sheet = parchment(ui)
-    sheet.save(out / "panel_parchment.png")
+    torn = parchment(ui)
+    torn.save(out / "panel_parchment.png")
+    sheet(torn).save(out / "sheet_parchment.png")
     # Mirrored by the side, its stains don't grow too large.
-    inner = sheet.crop((24, 24, sheet.width - 24, sheet.height // 2)).convert("RGB")
+    inner = torn.crop((24, 24, torn.width - 24, torn.height // 2)).convert("RGB")
     wide = Image.new("RGB", (inner.width * 2, inner.height))
     wide.paste(inner, (0, 0))
     wide.paste(ImageOps.mirror(inner), (inner.width, 0))
     stained = ImageOps.fit(wide, SIZE)
-    stained.save(out / "back_parchment.jpg", quality=88)
     materials(out, stained)
     small(ui, out)
 

@@ -1,5 +1,5 @@
 import { Notice, Update } from "types.slint";
-import { Skin, Tr } from "theme.slint";
+import { Rim, Skin, Tr } from "theme.slint";
 import { Button, Framed, Heading, Logo, Scroll, Shadow } from "widgets.slint";
 import { Bar, Jobs } from "mod.slint";
 import { UpdateView } from "updates.slint";
@@ -126,7 +126,7 @@ component SummaryView inherits VerticalLayout {
     for line in root.lines: Text {
         text: line;
         font-size: 18px;
-        color: Skin.text;
+        color: Rim.text;
         horizontal-alignment: root.align;
         overflow: elide;
     }
@@ -137,8 +137,8 @@ export component HomeView inherits Rectangle {
     in property <[Notice]> notices;
     in property <[string]> summary;
     in property <[Update]> updates;
-    property <bool> quiet: root.notices.length == 0 && root.updates.length == 0;
-    property <length> top: 132px;
+    out property <bool> quiet: root.notices.length == 0 && root.updates.length == 0;
+    out property <length> top: 132px;
     callback play();
     callback answer(string);
     callback update-all();
@@ -164,8 +164,8 @@ export component HomeView inherits Rectangle {
     if !root.quiet: Rectangle {
         y: 0;
         height: root.top;
-        background: Skin.shade;
-        Shadow { y: parent.height; }
+        background: Skin.sheeted ? transparent : Skin.shade;
+        if !Skin.sheeted: Shadow { y: parent.height; }
         HorizontalLayout {
             padding-left: 32px;
             padding-right: 32px;

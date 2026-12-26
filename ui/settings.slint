@@ -55,7 +55,7 @@ export component SettingsView inherits Rectangle {
     callback open-kept();
     public function key(text: string) -> bool { return scroll.key(text); }
     // Texts here lie right on the background.
-    background: Skin.id == "wood" ? transparent : Skin.page;
+    background: Skin.id == "wood" || Skin.sheeted ? transparent : Skin.page;
     callback browse();
     in property <bool> dev;
     in property <Part> engine;

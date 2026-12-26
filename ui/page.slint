@@ -246,7 +246,7 @@ export component PageView inherits Rectangle {
         && (Skin.layout == "" || Skin.layout == "left");
     property <length> panel: root.paneled ? 330px : 0px;
     property <length> main: root.room - (root.paneled ? root.panel + 32px : 0px);
-    background: Skin.page;
+    background: Skin.sheeted ? transparent : Skin.page;
     scroll := Scroll {
         width: root.width;
         height: root.height;

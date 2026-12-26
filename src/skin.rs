@@ -12,22 +12,22 @@ const ART: [(&str, &[u8]); 82] = files![
     "alarm_banner.jpg" "alarm_coal.jpg" "alarm_forest.jpg" "alarm_leather.jpg" "alarm_linen.jpg"
     "alarm_north.jpg" "alarm_parchment.jpg" "alarm_steel.jpg" "alarm_wood.jpg" "arrow_left.png"
     "arrow_right.png" "back_banner.jpg" "back_coal.jpg" "back_forest.jpg" "back_leather.jpg"
-    "back_linen.jpg" "back_north.jpg" "back_parchment.jpg" "back_steel.jpg" "barber_textbox.png"
-    "button_azure.png" "button_azure_hovered.png" "button_copper.png" "button_copper_hovered.png"
-    "button_crimson.png" "button_crimson_hovered.png" "button_gold.png" "button_gold_hovered.png"
-    "button_iron.png" "button_iron_hovered.png" "button_leather.png" "button_leather_hovered.png"
-    "button_moss.png" "button_moss_hovered.png" "button_pressed.png" "button_steel.png"
-    "button_steel_hovered.png" "dialog_background_01.png" "main_menu_logo.png" "panel_banner.png"
-    "panel_coal.png" "panel_forest.png" "panel_leather.png" "panel_linen.png" "panel_north.png"
-    "panel_parchment.png" "panel_steel.png" "panel_wood.png" "row_banner.jpg"
-    "row_banner_hovered.jpg" "row_coal.jpg" "row_coal_hovered.jpg" "row_forest.jpg"
-    "row_forest_hovered.jpg" "row_leather.jpg" "row_leather_hovered.jpg" "row_linen.jpg"
-    "row_linen_hovered.jpg" "row_north.jpg" "row_north_hovered.jpg" "row_parchment.jpg"
-    "row_parchment_hovered.jpg" "row_steel.jpg" "row_steel_hovered.jpg" "row_wood.jpg"
-    "row_wood_hovered.jpg" "sign_english.png" "sign_unfinished.png" "sign_updated.png"
-    "sign_warning.png" "slider_button.png" "small_banner.jpg" "small_coal.jpg" "small_forest.jpg"
-    "small_leather.jpg" "small_linen.jpg" "small_north.jpg" "small_parchment.jpg" "small_steel.jpg"
-    "small_wood.jpg" "text_input_300x40_default.png" "text_input_300x40_selected.png"
+    "back_linen.jpg" "back_north.jpg" "back_steel.jpg" "barber_textbox.png" "button_azure.png"
+    "button_azure_hovered.png" "button_copper.png" "button_copper_hovered.png" "button_crimson.png"
+    "button_crimson_hovered.png" "button_gold.png" "button_gold_hovered.png" "button_iron.png"
+    "button_iron_hovered.png" "button_leather.png" "button_leather_hovered.png" "button_moss.png"
+    "button_moss_hovered.png" "button_pressed.png" "button_steel.png" "button_steel_hovered.png"
+    "dialog_background_01.png" "main_menu_logo.png" "panel_banner.png" "panel_coal.png"
+    "panel_forest.png" "panel_leather.png" "panel_linen.png" "panel_north.png" "panel_parchment.png"
+    "panel_steel.png" "panel_wood.png" "row_banner.jpg" "row_banner_hovered.jpg" "row_coal.jpg"
+    "row_coal_hovered.jpg" "row_forest.jpg" "row_forest_hovered.jpg" "row_leather.jpg"
+    "row_leather_hovered.jpg" "row_linen.jpg" "row_linen_hovered.jpg" "row_north.jpg"
+    "row_north_hovered.jpg" "row_parchment.jpg" "row_parchment_hovered.jpg" "row_steel.jpg"
+    "row_steel_hovered.jpg" "row_wood.jpg" "row_wood_hovered.jpg" "sheet_parchment.png"
+    "sign_english.png" "sign_unfinished.png" "sign_updated.png" "sign_warning.png"
+    "slider_button.png" "small_banner.jpg" "small_coal.jpg" "small_forest.jpg" "small_leather.jpg"
+    "small_linen.jpg" "small_north.jpg" "small_parchment.jpg" "small_steel.jpg" "small_wood.jpg"
+    "text_input_300x40_default.png" "text_input_300x40_selected.png"
 ];
 /// Ids and names of the looks; their colors are in theme.slint.
 pub const LOOKS: [(&str, &str, &str); 9] = [
@@ -80,7 +80,7 @@ fn planks(window: &RgbaImage) -> RgbaImage {
 
 fn back(id: &str) -> DynamicImage {
     DynamicImage::ImageRgba8(match id {
-        "wood" => planks(&art("dialog_background_01")),
+        "wood" | "parchment" => planks(&art("dialog_background_01")),
         _ => art(&format!("back_{id}")),
     })
 }
@@ -103,6 +103,33 @@ pub fn boards() -> impl Fn(&str, f32, f32) -> Image + 'static {
         }
         if is_other || (made.0, made.1) != (w, h) {
             *made = (w, h, filled(&art.1, w, h));
+        }
+        made.2.clone()
+    }
+}
+
+/// What things lie on over the background, in as many pixels as asked for. Each screen has its own
+/// size of it: the art is smoothed once, then only picked from, which is not seen on its grain.
+pub fn sheet() -> impl Fn(f32, f32) -> Image + 'static {
+    let art = std::cell::LazyCell::new(|| {
+        let art = art("sheet_parchment");
+        imageops::resize(&art, art.width() * 2, art.height() * 2, FilterType::Triangle)
+    });
+    let made = RefCell::new((0, 0, Image::default()));
+    move |w, h| {
+        let (w, h) = ((w as u32).max(1), (h as u32).max(1));
+        let mut made = made.borrow_mut();
+        if (made.0, made.1) != (w, h) {
+            let columns: Vec<_> = (0..w).map(|x| (x * art.width() / w * 4) as usize).collect();
+            let mut picked = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(w, h);
+            let rows = picked.make_mut_bytes().chunks_exact_mut(w as usize * 4);
+            for (y, row) in (0..h).zip(rows) {
+                let from = (y * art.height() / h * art.width() * 4) as usize;
+                for (to, x) in row.chunks_exact_mut(4).zip(&columns) {
+                    to.copy_from_slice(&art.as_raw()[from + x..][..4]);
+                }
+            }
+            *made = (w, h, Image::from_rgba8(picked));
         }
         made.2.clone()
     }

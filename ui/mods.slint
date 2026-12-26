@@ -198,12 +198,13 @@ export component ModsView inherits Rectangle {
         y: 84px;
         width: root.width - 64px;
         height: root.height - 84px - 20px;
+        visible: !Skin.sheeted;
         source: Skin.panel;
     }
     scroll := Scroll {
-        x: 46px;
+        x: Skin.sheeted ? 32px : 46px;
         y: 98px;
-        width: root.width - 92px;
+        width: root.width - 2 * self.x;
         height: root.height - 98px - 34px;
         content: body.preferred-height;
         body := VerticalLayout {

@@ -128,6 +128,9 @@ export component Launcher inherits Window {
     no-frame: true;
     resize-border-width: root.maximized ? 0px : 6px;
     property <length> top: title-bar.height;
+    // What is above the sheet.
+    property <length> head: root.page-open ? 0px : root.section == "home" ? home.top
+        : root.section == "mods" ? 84px : root.section == "catalog" ? catalog.head : 0px;
     background: Skin.card;
     default-font-family: "FreeUniversal";
     default-font-size: 18px;
@@ -215,10 +218,22 @@ export component Launcher inherits Window {
             play => { root.play(); }
             language(ru) => { root.language(ru); }
         }
+        if Skin.sheeted && !(root.section == "home" && home.quiet && !root.page-open): Image {
+            x: place.x - 8px;
+            y: place.y + (root.head > 0px ? root.head : -8px);
+            width: place.width + 16px;
+            height: place.y + place.height + 8px - self.y;
+            source: Pics.sheet(round(self.width / 1phx), round(self.height / 1phx));
+            image-fit: fill;
+        }
         place := Rectangle {
-            x: nav.width;
-            width: root.width - nav.width;
-            if root.section != "home" && !root.page-open: Rectangle {
+            // The sheet's edges stay seen.
+            property <length> edge: Skin.sheeted ? 14px : 0px;
+            x: nav.width + self.edge;
+            y: root.head > 0px ? 0px : self.edge;
+            width: root.width - nav.width - 2 * self.edge;
+            height: parent.height - self.y - self.edge;
+            if root.section != "home" && !root.page-open && !Skin.sheeted: Rectangle {
                 y: 0;
                 height: root.section == "catalog" ? catalog.head : 84px;
                 background: Skin.shade;

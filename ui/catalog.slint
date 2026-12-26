@@ -1,5 +1,5 @@
 import { Act, Card, Row, Tab } from "types.slint";
-import { Over, Pics, Skin, Tr } from "theme.slint";
+import { Over, Pics, Rim, Skin, Tr } from "theme.slint";
 import {
     Button, Check, Count, Field, Framed, Link, Option, Phrase, Scroll, SignView,
 } from "widgets.slint";
@@ -201,6 +201,7 @@ export component CatalogView inherits Rectangle {
             Link {
                 text: t.name;
                 quiet: true;
+                rim: true;
                 font-family: Skin.title-font;
                 font-size: root.narrow ? 13px : 17px;
                 selected: t.id == root.tab;
@@ -211,7 +212,7 @@ export component CatalogView inherits Rectangle {
                 padding-top: 2px;
                 Text {
                     text: t.count;
-                    color: Skin.dim;
+                    color: Rim.dim;
                     font-size: root.narrow ? 13px : 15px;
                     vertical-alignment: center;
                 }
@@ -230,7 +231,7 @@ export component CatalogView inherits Rectangle {
             height: self.preferred-height;
             alignment: start;
             spacing: root.gap;
-            padding-top: 0px;
+            padding-top: Skin.sheeted ? 14px : 0px;
             padding-bottom: 16px;
             VerticalLayout {
                 spacing: 4px;

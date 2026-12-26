@@ -1,4 +1,4 @@
-import { Over, Skin, Pics, Tr } from "theme.slint";
+import { Over, Pics, Rim, Skin, Tr } from "theme.slint";
 
 export component Thumbnail inherits Image {
     in property <string> file;
@@ -187,10 +187,13 @@ export component Link inherits Text {
     in property <bool> quiet;
     // A picture is behind.
     in property <bool> over;
+    // In the menu or a header.
+    in property <bool> rim;
     callback clicked <=> area.clicked;
     out property <bool> hovered: area.has-hover;
     vertical-alignment: center;
     color: root.over ? (area.has-hover ? Over.bright : Over.dim)
+        : root.rim ? (root.selected ? Rim.new : area.has-hover ? Rim.hot : Rim.dim)
         : root.selected ? Skin.new : area.has-hover ? Skin.hot : root.quiet ? Skin.dim : Skin.new;
     area := TouchArea {
         mouse-cursor: pointer;

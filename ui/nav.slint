@@ -1,4 +1,4 @@
-import { Skin, Tr } from "theme.slint";
+import { Rim, Skin, Tr } from "theme.slint";
 import { Button, Link } from "widgets.slint";
 
 component Item inherits Rectangle {
@@ -10,13 +10,13 @@ component Item inherits Rectangle {
     callback clicked <=> area.clicked;
     height: 50px;
     border-radius: 4px;
-    background: root.selected ? @linear-gradient(90deg, Skin.pick.with-alpha(0.8) 0%,
-            Skin.pick.with-alpha(0.2) 100%)
-        : area.has-hover ? Skin.hover : transparent;
+    background: root.selected ? @linear-gradient(90deg, Rim.pick.with-alpha(0.8) 0%,
+            Rim.pick.with-alpha(0.2) 100%)
+        : area.has-hover ? Rim.hover : transparent;
     if root.selected: Rectangle {
         x: 0;
         width: 3px;
-        background: Skin.new;
+        background: Rim.new;
     }
     HorizontalLayout {
         padding-left: 14px;
@@ -25,7 +25,7 @@ component Item inherits Rectangle {
             text: root.text;
             font-family: Skin.title-font;
             font-size: 19px;
-            color: root.selected ? Skin.chosen : Skin.text;
+            color: root.selected ? Rim.chosen : Rim.text;
             vertical-alignment: center;
             horizontal-stretch: 1;
         }
@@ -35,14 +35,14 @@ component Item inherits Rectangle {
             if root.total > 0: Text {
                 text: root.total;
                 font-size: 18px;
-                color: Skin.dim;
+                color: Rim.dim;
                 vertical-alignment: center;
             }
             if root.more > 0: Text {
                 text: " +" + root.more;
                 font-size: 18px;
                 font-weight: 700;
-                color: Skin.new;
+                color: Rim.new;
                 vertical-alignment: center;
             }
         }
@@ -52,12 +52,12 @@ component Item inherits Rectangle {
                 width: number.preferred-width + 18px;
                 height: 24px;
                 border-radius: 12px;
-                background: Skin.new;
+                background: Rim.new;
                 number := Text {
                     text: root.count;
                     font-size: 16px;
                     font-weight: 700;
-                    color: Skin.on-new;
+                    color: Rim.on-new;
                 }
             }
         }
@@ -83,7 +83,7 @@ export component Nav inherits Rectangle {
     public function pick(i: int) { root.go(root.items[i].id); }
     callback play();
     callback language(bool);
-    background: Skin.shade;
+    background: Rim.shade;
     Rectangle {
         x: root.width;
         width: 10px;
@@ -110,6 +110,7 @@ export component Nav inherits Rectangle {
                 text: l.name;
                 font-size: 17px;
                 quiet: true;
+                rim: true;
                 selected: Tr.ru == l.ru;
                 clicked => { root.language(l.ru); }
             }

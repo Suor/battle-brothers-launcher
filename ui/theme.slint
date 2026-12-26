@@ -139,12 +139,12 @@ export global Skin {
     property <Palette> parchment: {
         title: #6e2c14,
         text: #3a2a18,
-        dim: #755f42,
+        dim: #5f4a2e,
         bright: #4a1d0c,
-        good: #4d7a22,
-        new: #9a3f0c,
-        danger: #a82a14,
-        warn: #b04a00,
+        good: #3f6a16,
+        new: #8a3206,
+        danger: #9a1c0a,
+        warn: #943a00,
         edge: #a5865a,
         card: #ecdcb4,
         page: #f1e4c4d8,
@@ -250,6 +250,9 @@ export global Skin {
         : root.id == "steel" ? root.steel
         : root.id == "linen" ? root.linen
         : root.wood-colors;
+    // Things lie on a sheet, and the menu and the headers on the boards around it.
+    out property <bool> sheeted: root.id == "parchment";
+    out property <Palette> rim: root.sheeted ? root.wood-colors : root.it;
     // Whether texts are darker than what is under them.
     out property <bool> light: root.id == "parchment" || root.id == "linen";
     out property <color> title: root.it.title;
@@ -271,6 +274,22 @@ export global Skin {
     out property <color> hover: root.it.hover;
     out property <color> on-new: root.it.on-new;
     out property <color> trough: root.it.trough;
+}
+
+// Colors of the menu and the headers.
+export global Rim {
+    out property <color> title: Skin.rim.title;
+    out property <color> text: Skin.rim.text;
+    out property <color> dim: Skin.rim.dim;
+    out property <color> bright: Skin.rim.bright;
+    out property <color> new: Skin.rim.new;
+    out property <color> line: Skin.rim.line;
+    out property <color> shade: Skin.rim.shade;
+    out property <color> hot: Skin.rim.hot;
+    out property <color> chosen: Skin.rim.chosen;
+    out property <color> pick: Skin.rim.pick;
+    out property <color> hover: Skin.rim.hover;
+    out property <color> on-new: Skin.rim.on-new;
 }
 
 // Colors over pictures, buttons and all else that is dark in any skin.
@@ -295,6 +314,7 @@ export global Pics {
     callback prepare(float, float);
     // The background and the logo in that many of the screen's pixels.
     pure callback boards(string, float, float) -> image;
+    pure callback sheet(float, float) -> image;
     pure callback logo(float, float) -> image;
     pure callback whole(string, float, float, int) -> image;
 }
