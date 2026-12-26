@@ -419,17 +419,12 @@ impl State {
         for (_, m) in self.whole() {
             let more = match there.in_russian(m, catalog) {
                 Some(_) => vec![m.id.clone()],
+                None if there.older_in_russian(m, catalog).is_some() => vec![m.id.clone()],
                 None => there.in_english(m, catalog),
             };
             ids.extend(more.into_iter().filter(|id| !ids.contains(id)).collect::<Vec<_>>());
         }
         ids
-    }
-
-    /// Mods in English that are in Russian only in older versions.
-    pub fn to_take_back(&self) -> Vec<String> {
-        let is_older = |m: &Mod| self.installed.older_in_russian(m, &self.catalog).is_some();
-        self.whole().filter(|(_, m)| is_older(m)).map(|(_, m)| m.id.clone()).collect()
     }
 
     /// Of an older version of the mods put in place of the one there.
@@ -752,29 +747,29 @@ impl State {
                 (false, false, 1) => format!("{} is in Russian", subject(&ids)),
                 (false, false, _) => format!("{} are in Russian", subject(&ids)),
             };
-            let text = match ids.len() {
-                1 if self.catalog.russian => "Есть русская сборка".into(),
-                _ => String::new(),
+            let older = |id: &str| {
+                let old = self.installed.older_in_russian(self.catalog.get(id)?, &self.catalog)?;
+                Some(format!("{} → {}", self.installed.version(id)?, old.version))
             };
-            let n = notice("english", &title, text, "switch all", self.other_way());
-            notices.push(Notice { points: points(list(&ids)), ..n });
-        }
-        let back = self.to_take_back();
-        if !back.is_empty() {
-            let ids: Vec<_> = back.iter().map(String::as_str).collect();
-            let who = subject(&ids);
-            let title = match ru {
-                true => format!("{who} на английском, русские версии старше"),
-                false => format!("{who} {} in English, Russian ones are older", stay(ids.len())),
+            let back: Vec<_> = ids.iter().copied().filter(|id| older(id).is_some()).collect();
+            let danger = self.danger_to_campaign(&back);
+            let text = match (&ids[..], &back[..]) {
+                ([id], [_]) => format!("Русская версия старше: {}.{danger}", older(id).unwrap()),
+                ([_], _) if self.catalog.russian => "Есть русская сборка".into(),
+                _ => danger.trim_start().into(),
             };
             let one = |id: &&str| {
-                let old = self.catalog.get(id).and_then(Mod::russian_build).unwrap();
-                let there = self.installed.version(id).unwrap();
-                format!("{} {there} → {}", self.catalog.name_of(id, ru), old.version)
+                let versions = older(id).map_or(String::new(), |v| format!(" {v}"));
+                format!("{}{versions}", self.catalog.name_of(id, ru))
             };
-            let text = self.danger_to_campaign(&ids).trim_start().into();
-            let n = notice("english", &title, text, "take back", self.other_way());
-            notices.push(Notice { points: points(ids.iter().map(one).collect()), ..n });
+            // The versions that change are all told.
+            let lines = if back.is_empty() || ids.len() == 1 {
+                list(&ids)
+            } else {
+                ids.iter().map(one).collect()
+            };
+            let n = notice("english", &title, text, "switch all", self.other_way());
+            notices.push(Notice { points: points(lines), ..n });
         }
         let open = self.say("Открыть папку", "Open the folder");
         let tidy = self.say("Убрать лишнее", "Put it away");
@@ -830,7 +825,6 @@ impl State {
             // An update tells of itself.
             if !task.ids.iter().any(|id| outdated.contains(&id.as_str())) {
                 let asked = |id: &str| match task.deed {
-                    Deed::Russian if back.contains(&task.ids[0]) => id == "take back",
                     Deed::Russian | Deed::English => id == "switch all",
                     Deed::PutPart => id == format!("part {}", task.ids[0]),
                     _ => task.ids.iter().any(|i| i == id),

@@ -538,10 +538,6 @@ impl App {
                     self.show();
                 }
             }
-            "take back" => {
-                let ids = self.state.borrow().to_take_back();
-                self.ask(ids, Deed::Russian);
-            }
             "switch all" => {
                 let s = self.state.borrow();
                 let deed = if s.catalog.russian { Deed::Russian } else { Deed::English };
