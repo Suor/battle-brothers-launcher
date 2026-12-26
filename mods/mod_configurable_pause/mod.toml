@@ -1,5 +1,6 @@
 category = "comfort"
 added = 2026-12-24
+russian = false  # another mod in fact, made of an old version: fails on 1.5.2.2
 nexus = 731
 name = "Настраиваемая пауза"
 summary = "Решайте сами, когда игра встанет на паузу: при виде врага, по прибытии, на рассвете."

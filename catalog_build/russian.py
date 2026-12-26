@@ -81,21 +81,40 @@ def game(settings, dir, out):
             "games": {v: g for v, g in made.items() if "text" in g}}
 
 
-def packed(settings, dir, zips):
-    """{mod id: [version, zip's name]} of those with Russian texts inside a zip of several mods,
-    the newest. What of the zip is a mod's is told by the files of its own one, zips: {id: path}."""
-    out = {}
-    for *_, file in files(settings):
+def apart(settings, dir, zips, out):
+    """{mod id: [(entry, True, by a machine)]} of those with Russian texts inside a zip of several
+    mods, the newest, each made a zip of its own in out. zips: {id: path} of the mods' own ones."""
+    found = {}
+    for label, _, file in files(settings):
         path = dir / file["Url"].rsplit("/", 1)[1]
         ids = store.read_all([path])[path]["ids"] if path.exists() else []
         for id, version in ids if len(ids) > 1 else ():
-            if id not in zips or id in out and store.vkey(out[id][0]) >= store.vkey(version):
+            if id not in zips or id in found and store.vkey(found[id][0]) >= store.vkey(version):
                 continue
-            with zipfile.ZipFile(zips[id]) as own:
-                names = set(own.namelist())
+            names = own_files(id, path, zips)
             if sum(len(CYRILLIC.findall(t)) for t in texts(path, names)) >= FEW:
-                out[id] = [version, path.name]
-    return out
+                found[id] = version, path, names, "МАШИННЫЙ" in label
+    out.mkdir(parents=True, exist_ok=True)
+    made = {}
+    for id, (version, path, names, machine) in found.items():
+        zip = out / f"{id}-{version}-russian.zip"
+        with zipfile.ZipFile(path) as z, zipfile.ZipFile(zip, "w", zipfile.ZIP_DEFLATED) as new:
+            for name in sorted(names):
+                # Without a date the zip is the same each time
+                new.writestr(zipfile.ZipInfo(name), z.read(name), zipfile.ZIP_DEFLATED)
+        made[id] = [(store.zip_entry(id, zip), True, machine)]
+    return made
+
+
+def own_files(id, pack, zips):
+    """Names of the files of the pack that are the mod's: those its own zip has too and those in
+    dirs named after it, which another version may have."""
+    def listed(path):
+        with zipfile.ZipFile(path) as z:
+            return {n for n in z.namelist() if not n.endswith("/")}
+    named = {id, id.removeprefix("mod_")}
+    return {n for n in listed(pack) & (listed(zips[id]) | {
+        n for n in listed(pack) if named & set(n.split("/")[:-1])})}
 
 
 # Of Legends too old for any mod now

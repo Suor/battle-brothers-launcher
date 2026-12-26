@@ -328,7 +328,7 @@ def test_russian_builds_and_what_they_need(tmp_path):
         "mod_art": [("1", [["mod_modern_hooks", ""]], None)]}
 
 
-def test_russian_only_in_a_pack(tmp_path):
+def test_russian_of_a_pack_apart(tmp_path):
     words = "// десять слов " + "слово " * 10
     preload = "scripts/!mods_preload/{}.nut".format
     register = '::Hooks.register("{}", "{}", "X");'.format
@@ -336,9 +336,10 @@ def test_russian_only_in_a_pack(tmp_path):
         with zipfile.ZipFile(tmp_path / f"{name}.zip", "w") as z:
             for id in "mod_a", "mod_b":
                 z.writestr(preload(id), register(id, version))
-            z.writestr("a/texts.nut", more)
+            z.writestr("texts.nut", more)
+            z.writestr("ui/a/old.js", "")
             z.writestr("b/code.nut", "")
-    for id, file in ("mod_a", "a/texts.nut"), ("mod_b", "b/code.nut"):
+    for id, file in ("mod_a", "texts.nut"), ("mod_b", "b/code.nut"):
         with zipfile.ZipFile(tmp_path / f"{id}.zip", "w") as z:
             z.writestr(preload(id), register(id, "2"))
             z.writestr(file, "")
@@ -346,7 +347,12 @@ def test_russian_only_in_a_pack(tmp_path):
         {"VersionName": "v.1", "Files": [{"Url": f"http://x/{name}.zip"}]}
         for name in ("pack-1", "pack-2", "none", "mod_a")]}]}
     zips = {id: tmp_path / f"{id}.zip" for id in ("mod_a", "mod_b")}
-    assert ru.packed(settings, tmp_path, zips) == {"mod_a": ["1.1", "pack-2.zip"]}
+    made = lambda: ru.apart(settings, tmp_path, zips, tmp_path / "apart")
+    told = lambda: {id: [(e.version, is_ru, machine, e.sha, zipfile.ZipFile(e.path).namelist())
+                         for e, is_ru, machine in all] for id, all in made().items()}
+    names = [preload("mod_a"), "texts.nut", "ui/a/old.js"]
+    sha = store.sha256(tmp_path / "apart/mod_a-1.1-russian.zip") if made() else None
+    assert told() == {"mod_a": [("1.1", True, False, sha, names)]}
 
 
 def test_our_dirs(tmp_path):

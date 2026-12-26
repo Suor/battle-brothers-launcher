@@ -1,5 +1,6 @@
 category = "base"
 added = 2026-12-24
+russian = false
 nexus = 42
 release = "mod_hooks_hackflow_21.2.zip"
 name = "Modding Script Hooks"
