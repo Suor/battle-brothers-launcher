@@ -206,11 +206,15 @@ export component CatalogView inherits Rectangle {
                 selected: t.id == root.tab;
                 clicked => { root.pick(t.id); }
             }
-            Text {
-                text: t.count;
-                color: Skin.dim;
-                font-size: root.narrow ? 13px : 15px;
-                vertical-alignment: center;
+            HorizontalLayout {
+                // On the line of the title's font.
+                padding-top: 2px;
+                Text {
+                    text: t.count;
+                    color: Skin.dim;
+                    font-size: root.narrow ? 13px : 15px;
+                    vertical-alignment: center;
+                }
             }
         }
     }

@@ -29,18 +29,22 @@ component Item inherits Rectangle {
             vertical-alignment: center;
             horizontal-stretch: 1;
         }
-        if root.total > 0: Text {
-            text: root.total;
-            font-size: 18px;
-            color: Skin.dim;
-            vertical-alignment: center;
-        }
-        if root.more > 0: Text {
-            text: " +" + root.more;
-            font-size: 18px;
-            font-weight: 700;
-            color: Skin.new;
-            vertical-alignment: center;
+        if root.total > 0 || root.more > 0: HorizontalLayout {
+            // On the line of the title's font.
+            padding-top: 2px;
+            if root.total > 0: Text {
+                text: root.total;
+                font-size: 18px;
+                color: Skin.dim;
+                vertical-alignment: center;
+            }
+            if root.more > 0: Text {
+                text: " +" + root.more;
+                font-size: 18px;
+                font-weight: 700;
+                color: Skin.new;
+                vertical-alignment: center;
+            }
         }
         if root.count > 0: VerticalLayout {
             alignment: center;
