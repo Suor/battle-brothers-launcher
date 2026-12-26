@@ -125,7 +125,9 @@ export struct Page {
     // Some of them are of versions newer than the one there.
     news: bool,
     shots: [Shot],
-    shot-rows: [ShotRow],
+    // By the side of the text and over the whole width.
+    side-rows: [ShotRow],
+    wide-rows: [ShotRow],
     nexus: string,
     github: string,
     held: HeldBack,

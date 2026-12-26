@@ -450,3 +450,33 @@ export component Dialog inherits Rectangle {
         }
     }
 }
+
+// What takes two lines breaks after a sentence or a comma, if both parts fit.
+export component Phrase inherits Rectangle {
+    in property <string> text;
+    in property <length> font-size;
+    in property <color> ink;
+    property <string> by-sentence: Tr.halves(root.text, ".:!?");
+    property <string> by-comma: Tr.halves(root.text, ".:!?,;");
+    pure function fits(it: string, wide: length) -> bool {
+        return it != "" && wide <= root.width;
+    }
+    min-width: 0px;
+    preferred-width: whole.preferred-width;
+    min-height: shown.preferred-height;
+    preferred-height: shown.preferred-height;
+    whole := Text { x: 0; visible: false; text: root.text; font-size: root.font-size; }
+    sentences := Text { x: 0; visible: false; text: root.by-sentence; font-size: root.font-size; }
+    commas := Text { x: 0; visible: false; text: root.by-comma; font-size: root.font-size; }
+    shown := Text {
+        x: 0;
+        y: 0;
+        width: root.width;
+        text: root.fits(root.text, whole.preferred-width) ? root.text
+            : root.fits(root.by-sentence, sentences.preferred-width) ? root.by-sentence
+            : root.fits(root.by-comma, commas.preferred-width) ? root.by-comma : root.text;
+        font-size: root.font-size;
+        color: root.ink;
+        wrap: word-wrap;
+    }
+}

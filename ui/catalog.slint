@@ -1,6 +1,8 @@
 import { Act, Card, Row, Tab } from "types.slint";
 import { Over, Pics, Skin, Tr } from "theme.slint";
-import { Button, Check, Count, Field, Framed, Link, Option, Scroll, SignView } from "widgets.slint";
+import {
+    Button, Check, Count, Field, Framed, Link, Option, Phrase, Scroll, SignView,
+} from "widgets.slint";
 import { ActView, ArtView, AuthorsView, Jobs } from "mod.slint";
 
 component CardView inherits Framed {
@@ -91,11 +93,10 @@ component CardView inherits Framed {
             padding-top: 9px;
             padding-bottom: 11px;
             alignment: start;
-            Text {
+            Phrase {
                 font-size: 17px;
                 text: root.card.summary;
-                color: root.card.broken ? Skin.danger : Skin.text;
-                wrap: word-wrap;
+                ink: root.card.broken ? Skin.danger : Skin.text;
             }
         }
     }

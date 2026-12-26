@@ -28,8 +28,8 @@ export global Skin {
     in property <string> buttons;
     // How one of several is chosen: "radio", "buttons" or "" for words alone.
     in property <string> choice;
-    // Of a mod's page: its pictures are on the "left", in a "strip" above the text or "below" it,
-    // "" for on the right; "panel" has the buttons and all about the mod by the side.
+    // Of a mod's page: its pictures are on the "left" or in a "strip" above the text, "" for on
+    // the right; "panel" has the buttons and all about the mod by the side.
     in property <string> layout;
     in property <image> wood;
     in property <image> icon;
@@ -304,4 +304,6 @@ export global Tr {
     public pure function s(r: string, e: string) -> string {
         return root.ru ? r : e;
     }
+    // On two lines, broken after one of these marks, the closest to the middle; "" without any.
+    pure callback halves(string, string) -> string;
 }

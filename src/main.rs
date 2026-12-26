@@ -943,6 +943,9 @@ fn main() -> Result<(), slint::PlatformError> {
     ui.global::<Skin>().set_choice(settings.choice.as_str().into());
     ui.global::<Skin>().set_layout(settings.layout.as_str().into());
     ui.global::<Tr>().set_ru(settings.ru);
+    ui.global::<Tr>().on_halves(|text, marks| {
+        view::halves(&text, &marks).unwrap_or_default().into()
+    });
     let source = source_at(options.catalog.as_ref().unwrap_or(&settings.catalog), &home);
     let pictures = Pictures::new(source.clone(), |key, pixels| {
         later(move |app| {

@@ -120,6 +120,15 @@ fn styled(block: &Text) -> StyledText {
     })
 }
 
+/// The text on two lines, broken after that of `marks` which is the closest to the middle.
+pub fn halves(text: &str, marks: &str) -> Option<String> {
+    let middle = text.chars().count() / 2;
+    let chars = text.chars().zip(text.char_indices().skip(1));
+    let breaks = chars.enumerate().filter(|(_, (c, (_, next)))| marks.contains(*c) && *next == ' ');
+    let (_, (_, (at, _))) = breaks.min_by_key(|(i, _)| i.abs_diff(middle))?;
+    Some(format!("{}\n{}", &text[..at], &text[at + 1..]))
+}
+
 fn rows<T: Clone + 'static>(items: &[T], n: usize) -> impl Iterator<Item = ModelRc<T>> {
     items.chunks(n.max(1)).map(|r| model(r.iter().cloned()))
 }
@@ -1638,13 +1647,8 @@ impl State {
         });
         let shots: Vec<_> = shots.collect();
         let shapes: Vec<_> = shots.iter().map(|s| s.width / s.height).collect();
-        let place = match self.settings.layout.as_str() {
-            _ if m.description(ru).is_empty() => Shots::Page,
-            "strip" | "panel" => Shots::Strip,
-            "below" => Shots::Page,
-            _ => Shots::Column,
-        };
-        let shot_rows = shot_rows(&shapes, place);
+        let is_told = !m.description(ru).is_empty();
+        let wide = if is_told { Shots::Strip } else { Shots::Page };
         let url = |u: &Option<String>| -> SharedString { u.as_deref().unwrap_or("").into() };
         let (offered, there) = (self.offered(m), self.installed.version(&m.id));
         ui.set_page(Page {
@@ -1672,7 +1676,8 @@ impl State {
                 m.changes(ru).any(|(v, _)| compare(v, there) == Some(Ordering::Greater))
             }),
             shots: model(shots),
-            shot_rows: model(shot_rows),
+            side_rows: model(shot_rows(&shapes, Shots::Column)),
+            wide_rows: model(shot_rows(&shapes, wide)),
             nexus: url(&m.links.nexus),
             github: url(&m.links.github),
         });
@@ -1816,6 +1821,18 @@ mod tests {
 
     fn texts(blocks: &[Block]) -> Vec<(String, StyledText)> {
         blocks.iter().map(|b| (b.kind.to_string(), b.text.clone())).collect()
+    }
+
+    #[test]
+    fn halves_break_after_marks() {
+        let text = "Наём, проверка и прочее вдвое дешевле, а с ним ещё меньше. Да, 1,5.";
+        let of = |marks| halves(text, marks);
+        let by_comma = "Наём, проверка и прочее вдвое дешевле,\nа с ним ещё меньше. Да, 1,5.";
+        assert_eq!(of(",."), Some(by_comma.to_string()));
+        let by_sentence = "Наём, проверка и прочее вдвое дешевле, а с ним ещё меньше.\nДа, 1,5.";
+        assert_eq!(of("."), Some(by_sentence.to_string()));
+        assert_eq!(of(";"), None);
+        assert_eq!(halves("Конец.", "."), None);
     }
 
     #[test]
