@@ -375,6 +375,13 @@ impl State {
         all.into_iter().find(|(_, ids)| ids.iter().any(|i| i == id)).map(|(by, _)| by)
     }
 
+    /// The version in Russian and the zip of several mods with it, of a mod in English.
+    fn packed<'a>(&self, m: &'a Mod) -> Option<&'a (String, String)> {
+        let all = self.installed.only_packed(&self.catalog);
+        let is_there = all.iter().any(|(_, ids)| ids.contains(&m.id.as_str()));
+        m.russian_in.as_ref().filter(|_| is_there)
+    }
+
     /// How the mod is in the other language than the launcher, and what to press to change it.
     fn other_language(&self, m: &Mod) -> (String, &str) {
         if self.catalog.russian {
@@ -388,6 +395,9 @@ impl State {
             } else if self.translated_by(&m.id).is_some() {
                 let note = self.say("на английском, есть перевод", "in English, can be translated");
                 (note.into(), button)
+            } else if let Some((version, _)) = self.packed(m) {
+                let note = self.say("на английском, по-русски есть", "in English, in Russian is");
+                (format!("{note} {version}"), "")
             } else {
                 Default::default()
             };
@@ -486,7 +496,16 @@ impl State {
                         self.say("Мод остаётся на английском без", "It is in English without");
                     (format!("{what} {by}."), self.say("Поставить перевод", "Install translation"))
                 }
-                None => return HeldBack::default(),
+                None => {
+                    let Some((version, zip)) = self.packed(m) else { return HeldBack::default() };
+                    let text = match ru {
+                        true => format!(
+                            "Стоит английская версия. По-русски есть только {version} в {zip}."
+                        ),
+                        false => format!("In English. In Russian is only {version} in {zip}."),
+                    };
+                    return HeldBack { text: text.into(), ..HeldBack::default() };
+                }
             },
         };
         let button = if button.is_empty() { self.say("На русский", "To Russian") } else { button };
@@ -678,6 +697,18 @@ impl State {
             };
             let text = if ids.len() > 1 { list(&ids) } else { String::new() };
             notices.push(notice("english", &title, text, by, put));
+        }
+        let packed = self.installed.only_packed(&self.catalog);
+        if !packed.is_empty() {
+            let ids: Vec<_> = packed.iter().flat_map(|(_, ids)| ids.iter().copied()).collect();
+            let who = subject(&ids);
+            let title = match ru {
+                true => format!("{who} на английском, по-русски есть только в сборниках"),
+                false => format!("{who} {} in English, in Russian only in packs", stay(ids.len())),
+            };
+            let lines: Vec<_> =
+                packed.iter().map(|(zip, ids)| format!("{zip}: {}", list(ids))).collect();
+            notices.push(notice("english", &title, lines.join("\n"), "", ""));
         }
         // The fonts come along with the texts.
         let is_english = ru

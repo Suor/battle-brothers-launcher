@@ -313,6 +313,20 @@ impl Installed {
         found
     }
 
+    /// Mods in English that are in Russian only within a zip of several mods, by that zip.
+    pub fn only_packed<'a>(&self, catalog: &'a Catalog) -> Vec<(&'a str, Vec<&'a str>)> {
+        let mut found: Vec<(&str, Vec<&str>)> = vec![];
+        let is_english = |m: &&Mod| self.version(&m.id).is_some() && !self.is_in_russian(&m.id);
+        for m in catalog.mods.iter().filter(|_| catalog.russian).filter(is_english) {
+            let Some((_, zip)) = &m.russian_in else { continue };
+            match found.iter_mut().find(|(z, _)| z == zip) {
+                Some((_, ids)) => ids.push(&m.id),
+                None => found.push((zip, vec![&m.id])),
+            }
+        }
+        found
+    }
+
     /// The best release that fits the spec and what there is: what it needs may be updated for
     /// it, but not taken back to an older version.
     pub fn pick<'a>(&self, m: &'a Mod, spec: &str, catalog: &Catalog) -> Option<&'a Release> {
@@ -967,6 +981,30 @@ mod tests {
         assert_eq!(told(&["inside", "apart", "english"]), ["engine: inside", "texts: apart"]);
         assert_eq!(told(&["inside", "apart", "english", "texts"]), ["engine: inside apart"]);
         assert_eq!(told(&["inside", "apart", "texts", "engine"]), Vec::<String>::new());
+    }
+
+    #[test]
+    fn in_russian_only_in_a_pack() {
+        let of = |id| entry(id, "2", "base", "", "");
+        let mut c = catalog(&[of("frame"), of("tool"), of("plain")], &[]);
+        for i in [0, 1] {
+            c.mods[i].russian_in = Some(("1".into(), "all-russian.zip".into()));
+        }
+        c.russian = true;
+        let zips = [("frame", "2"), ("tool", "2"), ("plain", "2")];
+        let english = there(&zips, &c);
+        assert_eq!(english.only_packed(&c), [("all-russian.zip", vec!["frame", "tool"])]);
+        let one = |id: &str| Registered {
+            id: id.into(),
+            version: "1".into(),
+            name: String::new(),
+        };
+        let mods = ["frame", "tool"].map(one).to_vec();
+        let name = "all-russian.zip".to_string();
+        let packed = Installed::new(&[Zip { sha: name.clone(), name, mods }], &c);
+        assert_eq!(packed.only_packed(&c), []);
+        c.russian = false;
+        assert_eq!(english.only_packed(&c), []);
     }
 
     #[test]

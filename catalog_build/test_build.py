@@ -328,6 +328,27 @@ def test_russian_builds_and_what_they_need(tmp_path):
         "mod_art": [("1", [["mod_modern_hooks", ""]], None)]}
 
 
+def test_russian_only_in_a_pack(tmp_path):
+    words = "// десять слов " + "слово " * 10
+    preload = "scripts/!mods_preload/{}.nut".format
+    register = '::Hooks.register("{}", "{}", "X");'.format
+    for name, version, more in ("pack-1", "1", words), ("pack-2", "1.1", words), ("none", "3", ""):
+        with zipfile.ZipFile(tmp_path / f"{name}.zip", "w") as z:
+            for id in "mod_a", "mod_b":
+                z.writestr(preload(id), register(id, version))
+            z.writestr("a/texts.nut", more)
+            z.writestr("b/code.nut", "")
+    for id, file in ("mod_a", "a/texts.nut"), ("mod_b", "b/code.nut"):
+        with zipfile.ZipFile(tmp_path / f"{id}.zip", "w") as z:
+            z.writestr(preload(id), register(id, "2"))
+            z.writestr(file, "")
+    settings = {"Mods2": [{"Versions": [
+        {"VersionName": "v.1", "Files": [{"Url": f"http://x/{name}.zip"}]}
+        for name in ("pack-1", "pack-2", "none", "mod_a")]}]}
+    zips = {id: tmp_path / f"{id}.zip" for id in ("mod_a", "mod_b")}
+    assert ru.packed(settings, tmp_path, zips) == {"mod_a": ["1.1", "pack-2.zip"]}
+
+
 def test_our_dirs(tmp_path):
     for path, text in [("AC/scripts/!mods_preload/mod_AC.nut", 'mods_registerMod("mod_AC", 2.2);'),
                        ("few/scripts/!mods_preload/z_few.nut", '{\n    ID = "mod_few"\n}'),

@@ -115,6 +115,9 @@ pub struct Mod {
     /// A part of another mod, of no use alone.
     #[serde(default)]
     pub part: bool,
+    /// The version in Russian and the zip of several mods, the only place it is in.
+    #[serde(default)]
+    pub russian_in: Option<(String, String)>,
 }
 
 /// What is known of it.

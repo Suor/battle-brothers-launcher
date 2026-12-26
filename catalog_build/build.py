@@ -759,6 +759,12 @@ def main(out, refresh, pages_too):
         for e in entries:
             known[e.sha] = [*known[e.sha][:3], True]
     add_russian(mods, infos, old, out)
+    packed = ru.packed(loncher, LONCHER_ZIPS, zips)
+    for m in mods:
+        has_none = infos[m["id"]].get("russian") is False
+        if m["id"] in packed and not (
+                has_none or any(r["russian"] for r in [m, *m["others"]])):
+            m["russian_in"] = packed[m["id"]]
     urls = github_urls(st)
     for m in mods:
         repo = repo_of(m)

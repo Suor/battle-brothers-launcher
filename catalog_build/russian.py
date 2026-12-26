@@ -12,10 +12,10 @@ PACK = re.compile(r'\bmod\s*=\s*\{\s*id\s*=\s*("?)([\w.:]+)\1')
 IS_RUSSIAN = re.compile(r'\blang\s*=\s*"ru"')
 
 
-def texts(path):
+def texts(path, names=None):
     with zipfile.ZipFile(path) as z:
         for name in z.namelist():
-            if name.endswith((".nut", ".js")):
+            if name.endswith((".nut", ".js")) and (names is None or name in names):
                 yield z.read(name).decode("utf-8", "replace")
 
 
@@ -79,6 +79,23 @@ def game(settings, dir, out):
                     "name": name, "sha256": sha, "size": path.stat().st_size}
     return {"fonts": list(made.pop("ANY", {}).values()),
             "games": {v: g for v, g in made.items() if "text" in g}}
+
+
+def packed(settings, dir, zips):
+    """{mod id: [version, zip's name]} of those with Russian texts inside a zip of several mods,
+    the newest. What of the zip is a mod's is told by the files of its own one, zips: {id: path}."""
+    out = {}
+    for *_, file in files(settings):
+        path = dir / file["Url"].rsplit("/", 1)[1]
+        ids = store.read_all([path])[path]["ids"] if path.exists() else []
+        for id, version in ids if len(ids) > 1 else ():
+            if id not in zips or id in out and store.vkey(out[id][0]) >= store.vkey(version):
+                continue
+            with zipfile.ZipFile(zips[id]) as own:
+                names = set(own.namelist())
+            if sum(len(CYRILLIC.findall(t)) for t in texts(path, names)) >= FEW:
+                out[id] = [version, path.name]
+    return out
 
 
 # Of Legends too old for any mod now
