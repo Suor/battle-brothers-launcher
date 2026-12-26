@@ -934,6 +934,7 @@ fn main() -> Result<(), slint::PlatformError> {
         desktop::tell();
     }
 
+    skin::load_fonts();
     let ui = Launcher::new()?;
     *placer.0.borrow_mut() = Some((ui.as_weak(), settings.window));
     skin::load(&ui);

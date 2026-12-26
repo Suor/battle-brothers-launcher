@@ -212,7 +212,10 @@ pub fn load(ui: &Launcher) {
     skin.set_icon(shown(decoded(ICON)));
     skin.set_left(shown(art("arrow_left")));
     skin.set_right(shown(art("arrow_right")));
+}
 
+/// Before any window: Slint keeps the font it found for a text till the first frame.
+pub fn load_fonts() {
     let mut fonts = fontique_012::shared_collection();
     for (_, font) in FONTS {
         fonts.register_fonts(fontique_012::fontique::Blob::new(Arc::new(font)), None);
